@@ -1,0 +1,160 @@
+{
+ "figure": "multi4",
+ "profile": "cases/figM4/profile.json",
+ "artifact": "（make_extrapolation_fixture.py --level multi4 生成参考图后复刻，产物不随包分发）",
+ "reference": "（合成参考图，不随包分发）",
+ "provenance": "origin_native",
+ "provenance_reason": "同目录存在 Fig_M4_Origin.opju 与 Fig_M4_Origin.pdf",
+ "grade": "D1",
+ "notes": [
+  "指标级 D1：MAD 4.14≤10.0，无 DIFF"
+ ],
+ "metrics": {
+  "mad": 4.135355888888889,
+  "frac_gt40": 0.01992733333333333
+ },
+ "counts": {
+  "EXACT": 5,
+  "PASS": 5,
+  "NEAR": 7,
+  "DIFF": 0
+ },
+ "rows": [
+  {
+   "item": "页面像素尺寸",
+   "ref": "6000x4500",
+   "out": "6000x4500",
+   "grade": "EXACT",
+   "note": ""
+  },
+  {
+   "item": "页面背景色",
+   "ref": "(255, 255, 255)",
+   "out": "(255, 255, 255)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (0, 0, 0)",
+   "ref": "1.07% / (0, 0, 0)",
+   "out": "1.46% / (0, 0, 0)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (25, 69, 28)",
+   "ref": "0.85% / (25, 69, 28)",
+   "out": "0.86% / (25, 69, 28)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (157, 204, 150)",
+   "ref": "0.61% / (157, 204, 150)",
+   "out": "0.58% / (157, 204, 150)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "轴框 L/T/R/B",
+   "ref": "567/380/5673/4188",
+   "out": "561/376/5676/4192",
+   "grade": "NEAR",
+   "note": "最大偏差 6 px"
+  },
+  {
+   "item": "轴框线宽(竖/横)",
+   "ref": "7/7 px",
+   "out": "8/8 px",
+   "grade": "NEAR",
+   "note": "差 1 px"
+  },
+  {
+   "item": "面板 1 覆盖",
+   "ref": "4.1%",
+   "out": "3.1% 非背景",
+   "grade": "PASS",
+   "note": "参考 4.1% / 复刻 3.1%，比值 0.76；x[565,380] y[2853,2074]"
+  },
+  {
+   "item": "面板 2 覆盖",
+   "ref": "4.4%",
+   "out": "3.4% 非背景",
+   "grade": "PASS",
+   "note": "参考 4.4% / 复刻 3.4%，比值 0.77；x[3385,380] y[5673,2074]"
+  },
+  {
+   "item": "面板 3 覆盖",
+   "ref": "4.7%",
+   "out": "3.7% 非背景",
+   "grade": "PASS",
+   "note": "参考 4.7% / 复刻 3.7%，比值 0.77；x[565,2495] y[2853,4189]"
+  },
+  {
+   "item": "面板 4 覆盖",
+   "ref": "5.8%",
+   "out": "4.2% 非背景",
+   "grade": "NEAR",
+   "note": "参考 5.8% / 复刻 4.2%，比值 0.73；x[3385,2495] y[5673,4189]"
+  },
+  {
+   "item": "行高 49px（竖排）",
+   "ref": "49px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "行高 18px",
+   "ref": "18px",
+   "out": "中位 -2 px",
+   "grade": "NEAR",
+   "note": "0/6 精确，4/6 ±3px 内"
+  },
+  {
+   "item": "行高 87px（竖排）",
+   "ref": "87px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "文字完整度",
+   "ref": "102 块",
+   "out": "6 块缺失",
+   "grade": "NEAR",
+   "note": "参考 102 个文字块，复刻缺 6 个；例：(362,1204)、(3182,1204)、(5839,3249)"
+  },
+  {
+   "item": "全图 MAD",
+   "ref": "—",
+   "out": "4.14 / 255",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤2.0"
+  },
+  {
+   "item": "全图 >40 占比",
+   "ref": "—",
+   "out": "1.99%",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤1.5%"
+  }
+ ],
+ "substituted_assets": [],
+ "unverified": [],
+ "thresholds": {
+  "color_exact": 1,
+  "color_pass": 3,
+  "color_near": 8,
+  "pos_pass": 3,
+  "pos_near": 8,
+  "line_h_pass": 1,
+  "line_h_near": 3,
+  "mad_d0": 2.0,
+  "mad_d1": 10.0,
+  "gt40_d0": 0.015,
+  "gt40_d1": 0.06
+ },
+ "howto": "复现：make_extrapolation_fixture.py --level multi4 生成参考；inspect_ref 量测；**逐面板** solve_axis_range（注意 y_tick_blocks 的纵向过滤）；solve_font_size（只用 --ink-h）；4 个图层 + 第 5 层镜像右轴；make_bare 之后必须**再关一次** showlabels。",
+ "features": "4 面板（2x2）+ 第 4 面板双 Y 轴 + 每面板独立缩放"
+}

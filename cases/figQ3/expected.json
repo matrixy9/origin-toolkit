@@ -1,0 +1,42 @@
+{
+ "name": "figQ3",
+ "provenance": "origin_native",
+ "grade": "D2",
+ "checks": {
+  "canvas": {
+   "w_px": 7943,
+   "h_px": 4870,
+   "size_tol_px": 1
+  },
+  "frame": {
+   "tol_px": 3
+  },
+  "palette": {
+   "max_channel_delta": 3
+  },
+  "metrics": {
+   "mad_max": 2.46,
+   "frac_gt40_max": 0.0173
+  },
+  "qa_counts": {
+   "DIFF": 0
+  }
+ },
+ "notes": [
+  "指标达 D0（MAD 1.54，>40 1.08%）",
+  "但照片裁自参考图，按契约封顶 D2",
+  "这是刻意保留的降级，不是缺陷"
+ ],
+ "recorded_at": "2026-11-01T00:08:54",
+ "recorded_from": "outputs\\Fig_Q3_Origin_600dpi.png",
+ "baseline": {
+  "mad": 1.536,
+  "frac_gt40": 0.01081,
+  "counts": {
+   "EXACT": 11,
+   "PASS": 13,
+   "NEAR": 2,
+   "DIFF": 0
+  }
+ }
+}

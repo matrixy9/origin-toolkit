@@ -1,0 +1,146 @@
+{
+ "figure": "stat",
+ "profile": "cases/figStat/profile.json",
+ "artifact": "（make_extrapolation_fixture.py --level stat 生成参考图后复刻，产物不随包分发）",
+ "reference": "（合成参考图，不随包分发）",
+ "provenance": "origin_native",
+ "provenance_reason": "同目录存在 Fig_Stat_Origin.opju 与 Fig_Stat_Origin.pdf",
+ "grade": "D1",
+ "notes": [
+  "指标级 D1：MAD 2.16≤10.0，无 DIFF"
+ ],
+ "metrics": {
+  "mad": 2.1575469821673527,
+  "frac_gt40": 0.010853549382716049
+ },
+ "counts": {
+  "EXACT": 4,
+  "PASS": 6,
+  "NEAR": 5,
+  "DIFF": 0
+ },
+ "rows": [
+  {
+   "item": "页面像素尺寸",
+   "ref": "5400x3600",
+   "out": "5400x3600",
+   "grade": "EXACT",
+   "note": ""
+  },
+  {
+   "item": "页面背景色",
+   "ref": "(255, 255, 255)",
+   "out": "(255, 255, 255)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (94, 78, 86)",
+   "ref": "16.33% / (94, 78, 86)",
+   "out": "16.42% / (94, 78, 86)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (0, 0, 0)",
+   "ref": "1.34% / (0, 0, 0)",
+   "out": "1.68% / (0, 0, 0)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "轴框 L/T/R/B",
+   "ref": "672/375/5106/3279",
+   "out": "666/371/5110/3283",
+   "grade": "NEAR",
+   "note": "最大偏差 6 px"
+  },
+  {
+   "item": "轴框线宽(竖/横)",
+   "ref": "7/7 px",
+   "out": "8/8 px",
+   "grade": "NEAR",
+   "note": "差 1 px"
+  },
+  {
+   "item": "面板 1 覆盖",
+   "ref": "27.1%",
+   "out": "26.7% 非背景",
+   "grade": "PASS",
+   "note": "参考 27.1% / 复刻 26.7%，比值 0.99；x[670,375] y[5107,3280]"
+  },
+  {
+   "item": "色带 1.1 (94, 78, 86)",
+   "ref": "y[2350,2451] x[1134,4643]",
+   "out": "y[2351,2453] x[1134,4643]",
+   "grade": "PASS",
+   "note": "最大偏差 2 px（y ±1/2，右缘 +0，宽 +0）（渐晕/软边界，覆盖仅 38%）"
+  },
+  {
+   "item": "色带 1.2 (94, 78, 86)",
+   "ref": "y[2462,3271] x[1134,4643]",
+   "out": "y[2422,3275] x[1134,4643]",
+   "grade": "NEAR",
+   "note": "最大偏差 40 px（y ±40/4，右缘 +0，宽 +0）（渐晕/软边界，覆盖仅 38%）"
+  },
+  {
+   "item": "行高 55px（竖排）",
+   "ref": "55px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "行高 38px（竖排）",
+   "ref": "38px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "行高 10px（竖排）",
+   "ref": "10px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "文字完整度",
+   "ref": "25 块",
+   "out": "0 块缺失",
+   "grade": "PASS",
+   "note": "参考 25 个文字块，复刻缺 0 个"
+  },
+  {
+   "item": "全图 MAD",
+   "ref": "—",
+   "out": "2.16 / 255",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤2.0"
+  },
+  {
+   "item": "全图 >40 占比",
+   "ref": "—",
+   "out": "1.09%",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤1.5%"
+  }
+ ],
+ "substituted_assets": [],
+ "unverified": [],
+ "thresholds": {
+  "color_exact": 1,
+  "color_pass": 3,
+  "color_near": 8,
+  "pos_pass": 3,
+  "pos_near": 8,
+  "line_h_pass": 1,
+  "line_h_near": 3,
+  "mad_d0": 2.0,
+  "mad_d1": 10.0,
+  "gt40_d0": 0.015,
+  "gt40_d1": 0.06
+ },
+ "howto": "复现：make_extrapolation_fixture.py --level stat 生成参考；inspect_ref 量测；solve_axis_range 反解；solve_font_size（**只用 --ink-h**）定字号；add_bar_series + add_errorbar_segments 画柱与误差棒。",
+ "features": "柱状（自绘阶梯填充，宽度精确可控）+ 误差棒（自绘线段）"
+}

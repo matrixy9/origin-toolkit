@@ -1,0 +1,46 @@
+{
+ "name": "figR3",
+ "profile": "profile.json",
+ "expected": "expected.json",
+ "inputs": {
+  "reference": "refs",
+  "outputs": "outputs"
+ },
+ "env": {
+  "dpi": 600,
+  "origin": "2026b",
+  "originpro": "1.1.15"
+ },
+ "steps": [
+  {
+   "op": "assert_file",
+   "path": "outputs/Fig_R3_Origin_600dpi.png",
+   "min_bytes": 100000,
+   "desc": "复刻产物存在"
+  },
+  {
+   "op": "qa",
+   "profile": "profile.json",
+   "png": "outputs/Fig_R3_Origin_600dpi.png",
+   "desc": "逐项比对"
+  },
+  {
+   "op": "certify",
+   "profile": "profile.json",
+   "png": "outputs/Fig_R3_Origin_600dpi.png",
+   "json": "cases/figR3/scorecard.json",
+   "expect_grade": [
+    "D0",
+    "D1",
+    "D2"
+   ],
+   "desc": "裁定等级"
+  },
+  {
+   "op": "expect",
+   "scorecard": "cases/figR3/scorecard.json",
+   "expected": "cases/figR3/expected.json",
+   "desc": "与基线对比，检查是否倒退"
+  }
+ ]
+}

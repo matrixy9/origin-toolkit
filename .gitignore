@@ -1,0 +1,40 @@
+# ---- 本机标定产物：不入库 ----
+# env.json / caps.json 存的是**作者机器**的实测值（字体 id、dpi、
+# 字号量化表、墨迹模型残差）。它们不能跨机器复现，入库只会让
+# 别人 clone 后得到一个"假绿"。
+#
+# 每个用户都要自己生成：
+#   python scripts/probe_capability.py    # → caps.json
+#   python scripts/calibrate.py           # → env.json
+scripts/env.json
+scripts/caps.json
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ---- 自检中间产物 ----
+scripts/_st*.png
+*.tmp.png
+
+# ---- 案例图片素材（版权原因从不入库）----
+*.opju
+*.opjx
+cases/**/out*.png
+cases/**/REF*.png
+
+# ---- 编辑器/系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- 探针中间产物（probe_extra / probe_errbar2 的逐候选截图）----
+scripts/_probe_*/
+scripts/_probe_*.json
+
+# ---- 演示中间产物 ----
+.pi/

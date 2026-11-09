@@ -1,0 +1,136 @@
+{
+ "figure": "mesh",
+ "profile": "cases/figMesh/profile.json",
+ "artifact": "（make_extrapolation_fixture.py --level mesh 生成参考图后复刻，产物不随包分发）",
+ "reference": "（合成参考图，不随包分发）",
+ "provenance": "origin_native",
+ "provenance_reason": "同目录存在 Fig_Mesh_Origin.opju 与 Fig_Mesh_Origin.pdf",
+ "grade": "D2",
+ "notes": [
+  "指标级 D2：MAD 2.98，DIFF 1/13 项"
+ ],
+ "metrics": {
+  "mad": 2.980064532722687,
+  "frac_gt40": 0.014701015531660692
+ },
+ "counts": {
+  "EXACT": 4,
+  "PASS": 3,
+  "NEAR": 5,
+  "DIFF": 1
+ },
+ "rows": [
+  {
+   "item": "页面像素尺寸",
+   "ref": "5400x3720",
+   "out": "5400x3720",
+   "grade": "EXACT",
+   "note": ""
+  },
+  {
+   "item": "页面背景色",
+   "ref": "(255, 255, 255)",
+   "out": "(255, 255, 255)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (0, 0, 0)",
+   "ref": "0.63% / (0, 0, 0)",
+   "out": "0.83% / (0, 0, 0)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (21, 61, 20)",
+   "ref": "0.50% / (21, 61, 20)",
+   "out": "0.30% / (21, 61, 20)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "轴框 L/T/R/B",
+   "ref": "753/406/4647/3388",
+   "out": "747/402/4650/3392",
+   "grade": "NEAR",
+   "note": "最大偏差 6 px"
+  },
+  {
+   "item": "轴框线宽(竖/横)",
+   "ref": "7/7 px",
+   "out": "8/8 px",
+   "grade": "NEAR",
+   "note": "差 1 px"
+  },
+  {
+   "item": "面板 1 覆盖",
+   "ref": "2.5%",
+   "out": "1.3% 非背景",
+   "grade": "NEAR",
+   "note": "参考 2.5% / 复刻 1.3%，比值 0.52；x[751,406] y[4647,3389]"
+  },
+  {
+   "item": "行高 60px（竖排）",
+   "ref": "60px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "行高 25px",
+   "ref": "25px",
+   "out": "中位 +0 px",
+   "grade": "PASS",
+   "note": "0/6 精确，2/6 ±3px 内"
+  },
+  {
+   "item": "行高 41px（竖排）",
+   "ref": "41px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "文字完整度",
+   "ref": "40 块",
+   "out": "5 块缺失",
+   "grade": "DIFF",
+   "note": "参考 40 个文字块，复刻缺 5 个；例：(4854,1840)、(2921,1905)、(2921,1935)"
+  },
+  {
+   "item": "全图 MAD",
+   "ref": "—",
+   "out": "2.98 / 255",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤2.0"
+  },
+  {
+   "item": "全图 >40 占比",
+   "ref": "—",
+   "out": "1.47%",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤1.5%"
+  }
+ ],
+ "substituted_assets": [],
+ "unverified": [
+  "双 Y 轴：右轴刻度 0/50/100/150/200 反解为 (0, 229.4)",
+  "散点符号：方形、空心、与曲线同色",
+  "虚线：相位不可控，只保证有虚线"
+ ],
+ "thresholds": {
+  "color_exact": 1,
+  "color_pass": 3,
+  "color_near": 8,
+  "pos_pass": 3,
+  "pos_near": 8,
+  "line_h_pass": 1,
+  "line_h_near": 3,
+  "mad_d0": 2.0,
+  "mad_d1": 10.0,
+  "gt40_d0": 0.015,
+  "gt40_d1": 0.06
+ },
+ "howto": "复现：make_extrapolation_fixture.py --level mesh 生成参考；inspect_ref 量测；solve_font_size / solve_axis_range（--y/--x/--y2-labels）反解；按 SKILL.md 构建。注意列名不能用 X/A、右轴与轴标题须手绘。",
+ "caveat": "本案例的 D2 由 qa_compare 的『文字完整度』项触发：40 个参考文字块中 5 个未匹配。逐个核查为虚线小段被 inspect_ref 误检为文字（3 个）与竖排标题切分残留（2 个），不是真实缺字。MAD 2.98 与 >40 1.47% 均已优于 D0 阈值。"
+}

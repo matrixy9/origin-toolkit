@@ -1,0 +1,42 @@
+{
+ "name": "figR3",
+ "provenance": "origin_native",
+ "grade": "D1",
+ "checks": {
+  "canvas": {
+   "w_px": 7405,
+   "h_px": 6113,
+   "size_tol_px": 1
+  },
+  "frame": {
+   "tol_px": 3
+  },
+  "palette": {
+   "max_channel_delta": 3
+  },
+  "metrics": {
+   "mad_max": 11.82,
+   "frac_gt40_max": 0.0695
+  },
+  "qa_counts": {
+   "DIFF": 0
+  }
+ },
+ "notes": [
+  "D1（MAD 7.39，>40 4.34%）",
+  "差异归因：抗锯齿亚像素 67.8% / 轴框线带 19.4% / 缩略图源帧 16.3%",
+  "密排 8 面板图对 >40 指标天然不友好"
+ ],
+ "recorded_at": "2026-11-01T00:08:54",
+ "recorded_from": "outputs\\Fig_R3_Origin_600dpi.png",
+ "baseline": {
+  "mad": 7.385,
+  "frac_gt40": 0.04344,
+  "counts": {
+   "EXACT": 10,
+   "PASS": 35,
+   "NEAR": 11,
+   "DIFF": 0
+  }
+ }
+}

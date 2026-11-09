@@ -1,0 +1,33 @@
+# ---- 打包/发布到 github 时排除 ----
+# 注意：这里和 .gitignore **不一样**。
+#
+# .gitignore 排除 env.json / caps.json（github 用户必须自己标定）。
+# 但 .skillignore 用于"本地 pi skill 目录打包"，本机需要开箱即用，
+# 所以这两个文件要保留。
+#
+# 想生成 github 发布版，用：
+#   python -m build_gh_release    或手动按 .gitignore 过滤
+
+__pycache__/
+*.pyc
+
+# 自检中间产物
+_stA.png
+_stB0.png
+_stB1.png
+_stB2.png
+_stC.png
+_stD0.png
+_stD1.png
+_st_img.png
+*.tmp.png
+
+# 案例图片素材（版权原因）
+*.opju
+*.opjx
+cases/**/out*.png
+cases/**/REF*.png
+
+# 探针中间产物
+scripts/_probe_*/
+scripts/_probe_*.json

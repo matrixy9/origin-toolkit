@@ -1,0 +1,135 @@
+{
+ "figure": "easy",
+ "profile": "cases/figEasy/profile.json",
+ "artifact": "（由 make_extrapolation_fixture.py --level easy 生成参考图后复刻，产物不随包分发）",
+ "reference": "（合成参考图，不随包分发）",
+ "provenance": "origin_native",
+ "provenance_reason": "同目录存在 Fig_Easy_Origin.opju 与 Fig_Easy_Origin.pdf",
+ "grade": "D1",
+ "notes": [
+  "指标级 D1：MAD 4.50≤10.0，无 DIFF"
+ ],
+ "metrics": {
+  "mad": 4.501966827876984,
+  "frac_gt40": 0.02802783978174603
+ },
+ "counts": {
+  "EXACT": 5,
+  "PASS": 2,
+  "NEAR": 6,
+  "DIFF": 0
+ },
+ "rows": [
+  {
+   "item": "页面像素尺寸",
+   "ref": "4800x3360",
+   "out": "4800x3360",
+   "grade": "EXACT",
+   "note": ""
+  },
+  {
+   "item": "页面背景色",
+   "ref": "(255, 255, 255)",
+   "out": "(255, 255, 255)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (45, 46, 30)",
+   "ref": "0.77% / (45, 46, 30)",
+   "out": "0.31% / (45, 46, 30)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (0, 0, 0)",
+   "ref": "0.66% / (0, 0, 0)",
+   "out": "0.91% / (0, 0, 0)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "主色 (199, 158, 156)",
+   "ref": "0.55% / (199, 158, 156)",
+   "out": "0.80% / (199, 158, 156)",
+   "grade": "EXACT",
+   "note": "通道差 0"
+  },
+  {
+   "item": "轴框 L/T/R/B",
+   "ref": "621/333/4563/3094",
+   "out": "615/329/4566/3098",
+   "grade": "NEAR",
+   "note": "最大偏差 6 px"
+  },
+  {
+   "item": "轴框线宽(竖/横)",
+   "ref": "7/7 px",
+   "out": "8/8 px",
+   "grade": "NEAR",
+   "note": "差 1 px"
+  },
+  {
+   "item": "面板 1 覆盖",
+   "ref": "3.2%",
+   "out": "2.3% 非背景",
+   "grade": "NEAR",
+   "note": "参考 3.2% / 复刻 2.3%，比值 0.71；x[619,333] y[4563,3095]"
+  },
+  {
+   "item": "行高 61px",
+   "ref": "61px",
+   "out": "中位 -3 px",
+   "grade": "NEAR",
+   "note": "0/6 精确，5/6 ±3px 内"
+  },
+  {
+   "item": "行高 37px（竖排）",
+   "ref": "37px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "行高 94px（竖排）",
+   "ref": "94px",
+   "out": "不适用",
+   "grade": "PASS",
+   "note": "竖排文字按水平行切分后 h 是字母宽，无法比对字号；该处字形与位置已由整体 MAD 覆盖"
+  },
+  {
+   "item": "全图 MAD",
+   "ref": "—",
+   "out": "4.50 / 255",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤2.0"
+  },
+  {
+   "item": "全图 >40 占比",
+   "ref": "—",
+   "out": "2.80%",
+   "grade": "NEAR",
+   "note": "D0 阈值 ≤1.5%"
+  }
+ ],
+ "substituted_assets": [],
+ "unverified": [
+  "坐标范围由刻度数字与轴框像素位置线性反算，未逐点核对",
+  "标注文字内容由 OCR/目视判读，'max = 421.2' 的小数位可能有 1 位误差",
+  "曲线线宽由墨迹宽度估计（13~14px @600dpi ≈ 1.6pt），未单独标定"
+ ],
+ "thresholds": {
+  "color_exact": 1,
+  "color_pass": 3,
+  "color_near": 8,
+  "pos_pass": 3,
+  "pos_near": 8,
+  "line_h_pass": 1,
+  "line_h_near": 3,
+  "mad_d0": 2.0,
+  "mad_d1": 10.0,
+  "gt40_d0": 0.015,
+  "gt40_d1": 0.06
+ },
+ "howto": "复现：python make_extrapolation_fixture.py --out /tmp/fx --level easy；python inspect_ref.py /tmp/fx/REF_extrapolate.png --width-in 8.00 --out m.json；字号用 solve_font_size.py 反解（tick 10.5 / axis 11.0 / panel 13.0）；按 SKILL.md 构建顺序建图后用 qa_compare + certify 验收。"
+}
