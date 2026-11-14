@@ -1,310 +1,146 @@
 ---
-name: origin-figure-replication
-description: 把论文里的一张静态 2D 图（含多面板网格、曲线/散点、柱状+误差棒、填充色带、标注、图例、位图插图）复刻成**可编辑的 Origin 原生工程**，并给出可核查的 D0–D3 分级认证。适用于"给我复刻这张图""重画成 Origin 工程""把这篇文章的图做成可编辑版""按原图重制图件"。不适用于 3D 图、等值线、极坐标图、箱线图、热图。
+name: origin-toolkit
+description: 在 Windows 上用 originpro/LabTalk 操作 Origin：能把一张论文里的静态 2D 图复刻成可编辑的 .opju 工程并给出 D0–D3 分级认证，也能把已有的 .opju 逐帧导出成 GIF/MP4 动图（曲线生长、标记点沿曲线移动、峰值标注延时出现、双路画面拼接、顶部叠加数据表）。当用户说"复刻这张图""做成 Origin 工程""把这篇文章的图改一改""把 Origin 图做成动图/视频""让曲线长起来""标点随时间动""两路视频对齐""图上加数据表格"时使用。环境不匹配、Origin 未装或未标定时会显式拒绝并给出可照做的修复步骤，不会静默出一个"看起来对"的结果。
 ---
 
-# Origin 图件复刻
+# Origin Toolkit
 
-## 这是什么
+一个技能，三条路。**先判断输入是什么，再动手**——走错路会白干一天。
 
-输入一张参考图（PNG/TIFF，最好 600 dpi）+ 原始数据，输出一个 **Origin
-工程**，里面是真实可编辑的曲线、填充、文字、图片对象，不是一张贴图。
-
-关键点：这里解决的问题不是"画出相似的图"，是**在另一台机器、
-另一个人手上，用可复现的步骤得到可核查的结果**。所以整套流程的重心在
-「量测 → 校准 → 构建 → 验收」四步的可复现性上，而不是在绘图技巧上。
-
-## 适用范围（先确认，不符就直接说做不了）
-
-**能做（有实测案例）**：静态 2D 图；单/多面板网格；折线 +
-填充色带 + 文字标注 + 位图插图（缩略图、照片）。
-
-**已实测**：散点符号、虚线、图例、右侧 Y 轴（P8 双轴图）；
-柱状 + 误差棒（Stat 案例，**两者均为自绘**——原生误差棒与柱宽
-在探针下全部无效）；4 面板（2x2）+ 右下面板双 Y 轴的组合（M4 案例）。
-
-**仍然只是代码支持、无案例验证**：>8 面板、箱线图。用之前先做最小验证：
-拿它画一个只有该特征的小图，用
-`qa_compare` 确认，再往复杂图上加。不要假设"代码里有 = 能画对"。
-
-**不做**：3D 曲面、等值线/热图、极坐标、箱线图。遇到这些直接拒绝——
-硬做出来只能是不像的东西，浪费时间且误导人。
-
----
-**已完成的六个案例**（这是全部实证范围，别外推）：
-
-| 案例 | 面板 | 特征 | 结果 |
+| 输入 | 走哪条 | 产物 | 验收 |
 |---|---|---|---|
-| Easy | 1 | 线性轴、2 曲线、1 标注 | D1（MAD 4.50） |
-| Mesh | 1 | 双 Y 轴、散点、虚线、图例 | D2（MAD 2.98，文字完整度项触发） |
-| R3 | 8 | log 轴、13 色带、10 位图 | D1（MAD 7.39） |
-| Q3 | 1 | 3 色带、2 位图（裁自参考图） | D2（MAD 1.54，素材封顶） |
-| Stat | 1 | 柱状 + 误差棒（均自绘） | D1（MAD 2.16） |
-| M4 | 4 | 2x2 + 右下面板双 Y 轴、每面板独立缩放 | D1（MAD 4.14） |
+| 一张**参考图**（像素）+ 数据 | 路由 A · 复刻 | 可编辑 `.opju` | `D0–D3` |
+| 一个**已有的 `.opju`** | 路由 B · 动画 | 逐帧 PNG → GIF/MP4 | `A0–A2` |
+| 只想评、不想改 | 路由 C · 审计 | 缺口清单 | — |
 
-**D0 从未在真实盲测中出现过。** 达到 D0 需要人工逐像素标定字号与间距，
-自动流程稳定落在 D1。
+两者可以串联：**参考图 →(A) `.opju` →(B) 动图**。串联前必须先过
+`check_animatable.py`，否则动画一定卡在"哪个表是标记点"上。
 
-## 先跑通环境，再谈复刻
+```
+           ┌── A 复刻 ──▶ .opju ──┬──▶ 静态图（论文用）
+参考图 ────┤                      └── B 动画 ──▶ GIF / MP4（汇报用）
+           └── C 审计 ──▶ 缺口清单
+```
+
+## 第 0 步：任何操作之前，先体检
 
 ```bash
-cd <skill>/scripts
-python probe_capability.py      # 15 项能力探针 → caps.json（约 1~3 min）
-python calibrate.py             # 数值标定 → env.json（约 2 min）
-python figkit.py                # 9 项几何自检，不需要 Origin
-python solve_font_size.py --selftest   # 6 项字号反解闭环
-python solve_axis_range.py --selftest  # 2 项轴范围反解闭环
-python selftest_origin.py       # 12 项文字模型回代
-python selftest_prims.py        # 15 项原语集成
+python scripts/okit.py doctor      # 2 秒，不启动 Origin
+python scripts/okit.py probe       # 10 秒，需要 Origin：现场测 14 条行为
+python scripts/okit.py demo        # 1 分钟：造图→探→渲→合→评，验证整条链路
 ```
 
-七个都绿了再开始。**不要跳过**：`env.json` 里的常数是后面所有定位的
-基准，标定没做出来的话，文字会整体偏几十像素，而你会以为是代码 bug。
+`doctor` 之外那两条是新机器/新版本必做：`probe` 把"文档里的结论是否还成立"当场测一遍
+（结果写 `references/origin-truths.md`），`demo` 证明渲染与合成真的能跑通。
 
-`probe_capability.py` 与 `calibrate.py` 只在**换机器/换 Origin 版本**时
-才需要重跑。结果是可以提交进版本库的（`caps.json` / `env.json`）。
+它会报五件事，**有一项红就先修，不要往下走**：
 
-## 四步流程
+1. Origin 是否安装、版本、能否启动（进程名 `Origin64.exe`）
+2. `originpro` 是否可导入、版本
+3. 依赖：numpy / pandas / Pillow / imageio-ffmpeg
+4. 字体：Times New Roman 是否在、指纹是否和标定一致
+5. `scripts/env.json` 是否存在、是否过期（**跨机器或系统更新过字体 = 过期**）
+6. `imageio-ffmpeg` 是否可用（只影响 MP4；GIF 只要有 Pillow）
+7. Origin 安装版本是否在"已验证"列表里（不在就标 warn，不阻止运行）
 
-### 第 1 步：量（inspect_ref.py）
+首次使用（每台机器一次，约 5 分钟）：
 
 ```bash
-python inspect_ref.py REF.png --width-in 13.238 --out profile.measured.json
-python check_profile.py profile.json --split
+cd scripts
+python probe_capability.py     # 约 3 min，需要 Origin → caps.json
+python calibrate.py            # 约 2 min，需要 Origin → env.json
 ```
 
-产出 `profile.json`，分 `measured`（量的）与 `assumed`（判的）两段。
+**为什么必须标定**：字号在 Origin 里是量化的（11.0/11.2 都渲染成 79 px 高，
+11.5 变 85 px），字宽、墨迹偏移、页面量化步长都是机器相关量。标定就是把
+这些量测出来写进 `env.json`；没有它，后面的反解全靠猜。
 
-**`assumed` 段必须由你补全**，程序判不出来：
+## 路由 A · 复刻（参考图 → `.opju`）
 
-- 每种颜色的**用途**（曲线 / 色带 / 文字 / 图例）
-- 每个字号 —— **用 `solve_font_size.py` 反解，不要信 `inspect_ref` 的推算**
-- 位图素材的来源（原始照片 / 裁自参考图）
+四步，顺序不能换：
 
-### 字号：先反解，别猜
+| 步 | 干什么 | 脚本 |
+|---|---|---|
+| 1 量 | 参考图 → 量测画像（面板矩形、轴范围、字号、刻度几何、配色、纹理） | `inspect_ref.py`、`solve_axis_range.py`、`solve_font_size.py`、`solve_ticks.py`、`check_profile.py` |
+| 2 建 | 按画像在 Origin 里重建（曲线、色带、文字、位图、多面板、双 Y 轴）；**刻度线必须自绘** | `origin_prims.py`、`figkit.py`，一个 `build_*.py` |
+| 3 验 | 逐像素比对，输出逐项判定 | `qa_compare.py` |
+| 4 认证 | 打分 + 三道硬锁（防自己刷分） | `certify.py` |
 
-`inspect_ref.py` 按行高推算的字号误差可达 20%（实测真值 11pt，推算给
-8.3 或 15.5）。正确做法是量**完整字串**的墨迹框，然后反解：
+**红线：脚本里不许出现手写几何常数**（600、473、0.96 这类）。所有量必须来自
+`env.json` / `caps.json` / `profile.json` / `axis.json`。看到字面量就是缺陷。
 
-```bash
-python solve_font_size.py --text "1600" --ink-w 123 --ink-h 61
-python solve_font_size.py --text "(a)"  --ink-w 117 --ink-h 94 --bold
-```
+细节、模板、踩坑全表 → `workflows/replicate.md`（305 行，动手前读完）。
 
-两个约束（宽、高）都给最准；只能给一个时，**优先给宽**（高度受升降部
-影响大）。工具会报"量化邻域"——Origin 把字号量化到整数像素，邻域里的
-字号产出一模一样，取哪个都行。
+## 路由 B · 动画（`.opju` → GIF/MP4）
 
-**前提**：量测的 bbox 必须是**纯文字块**。把面板边框框进去会让宽度虚高
-40% 以上，反解出完全错误的字号（P6 实测：w=228 而非 144，解出 19.5 而非 16）。
-不确定时先跑 `solve_font_size.py --selftest` 确认工具本身是准的。
+四步：
 
-### 坐标范围：也反解，别写死
+| 步 | 干什么 | 脚本 |
+|---|---|---|
+| 1 探 | 把 `.opju` 的结构 dump 成 JSON（页面 / 表的列标签 / plot 名 / 图对象文本与位置 / 轴标题） | `opju_probe.py` |
+| 2 配 | 写一份 config：哪些列要截断、哪些是标记点轨迹、哪些是延时出现的引线/文字、节拍与尺寸 | 复制 `examples/animation_config.example.json` |
+| 3 渲 | 逐帧改工作表数据 → `save_fig` 导出 PNG | `frame_render.py`（需要 Origin） |
+| 4 合 | 单/双路帧 + 顶部数据表 → GIF + MP4 | `frame_compose.py`（不需要 Origin） |
 
-`xlim` / `ylim` 是 build 脚本里**最容易写死又最容易写错**的两个数。
-P6 手写过 `(0, 67)` / `(0, 540)`，其中 `540` 是错的（真值 `530.1`），
-因为它落在 D0 阈值之外、又在 D1 阈值之内，所以**一路没被发现**。
+核心理念：**帧里不带任何文字**。时间、数值、表格一律留到第 4 步叠加，
+这样同一批帧能复用于多种版式（中文/英文、要不要表、要不要时间）。
 
-正确做法：**你读刻度数字，工具算范围**。
+三步硬约束（照抄，别优化）：
 
-```bash
-# 先看工具找到哪些刻度块（确认没有把轴标题算进来）
-python solve_axis_range.py --profile p.json --panel 1 --debug
+- 截断曲线只能写 **NaN**（Origin 显示 `--`，线干净断开）；写 0 会掉到轴底拉出斜线
+- 隐藏一条辅助线必须把该组**全部列**写 0，只写 Y 列无效
+- `col(2)[40:125]=0`、`range rr=[Book1]1!2; rr[40:125]=0` **静默失败**：
+  不报错、回读不变。只有 `from_list()` 和单格 `cell()` 生效，**改完必须回读**
 
-# 再反解（y 轴从下到上，x 轴从左到右给数字）
-python solve_axis_range.py --profile p.json --panel 1     --y-labels 0 100 200 300 400 500     --x-labels 0 10 20 30 40 50 60
+细节、GIF/MP4 参数、双路合成、表格排版 → `workflows/animate.md`。
 
-# 直接出 JSON 给 build 脚本读
-python solve_axis_range.py --profile p.json ... --json > axis.json
-```
+## 路由 C · 审计
 
-它同时**自动判别线性轴 / log 轴**（拟合两种模型比残差，不靠目测间距）。
-build 脚本里改成 `XLIM = (ax["x"]["left_value"], ax["x"]["right_value"])`。
+只回答三个问题，不改文件：这张图现在能不能做到？缺什么？做到什么程度值得发？
+用 `certify.py --audit <scorecard>`、`check_animatable.py <probe.json>`。
 
-**不支持的边界**：`10²` / `10³` 这类科学计数法刻度会被切碎（上标独立成块），
-块数对不上时工具**报错退出**并列出四种原因，不会给凑合的结果。
+## 分数怎么读
 
-详见 `references/profile-schema.md`。**判错这里，后面全错。**
+复刻（`certify.py`）：`D0` 像素级 / `D1` 结构级 / `D2` 布局级 / `D3` 仅方法。
+三道硬锁：来源不可验证封顶 D2、素材是从参考图裁的封顶 D2、D3 永远不能拿 D0/D1。
 
-### 第 2 步：建（自己写 build 脚本）
+动画（`anim_grade.py`）：`A0` 帧数时长精确 + 末帧与静态图 MAD≤2 + 表格数值逐帧一致 +
+双路同步 / `A1` 帧数尺寸正确、末帧 MAD≤10、无压字裁切 / `A2` 只是"能播"。
 
-**不要从零写**。骨架是：
+**凡是分数，都要能指向具体文件里的具体数值。** 说不出数值的"看起来对"不算通过。
 
-```python
-import envlib as E, figkit as K, origin_prims as P
-E.kill_origin()
-op = E.start(show=False)
-env = K.Env()                       # 读 env.json
-gp = op.new_graph("Fig"); E.set_page(op, gp, w_in, h_in)
-gl = gp[0]
-ax = P.make_bare(op, gl)            # 关键：把图层扩出页面，去掉轴框
+## 环境与边界（先看清，别硬扛）
 
-# 1) 面板矩形与坐标范围 —— 全部来自量测，不写数字
-ax_json = json.load(open("axis.json", encoding="utf-8"))   # solve_axis_range.py 产出
-XLIM = (ax_json["x"]["left_value"],  ax_json["x"]["right_value"])
-YLIM = (ax_json["y"]["bottom_value"], ax_json["y"]["top_value"])
-P.set_axis(op, gl, left=PL["left"], top=PL["top"], width=PL["w"],
-           height=PL["h"], xlim=XLIM, ylim=YLIM)
-# 2) 曲线（先建成 plot，再用 set_style 设样式）
-P.add_plot(op, "Book", "colX", "colY")
-P.set_style(...)
-# 3) 色带（必须是 fill plot，不能用矩形）
-# 4) 文字（一律走 P.dtext，坐标用**页面像素**）
-P.dtext(op, gl, ax, "name", "文字", (x_px, y_px), fs, env, bold=True)
-# 5) 导出
-E.shot(gp, "out.png", w_px)
-```
-
-三条硬规矩：
-
-1. **任何几何常数都不能内联在 build 脚本里**。全部来自 `env.json` 或
-   `profile.json`。内联的常数 = 下一个改不动的地方。
-2. **图层坐标 ≠ 页面坐标**。`make_bare()` 之后必须用
-   `figkit.overlay_axes()` / `Axes.frac_to_page` 换算，否则文字飞出去。
-3. **色带用 fill plot，不用矩形**。矩形恒在曲线之上，会挡住数据。
-
-### 第 3 步：验（qa_compare.py）
-
-```bash
-python qa_compare.py profile.json out.png --out-dir qa/
-```
-
-它**不含任何图件专属常数**——基准全来自 `profile.json`。换图件就换
-profile，不用改脚本。
-
-### 第 4 步：认证（certify.py）
-
-```bash
-python certify.py profile.json out.png --md report.md
-```
-
-给出 D0–D3 等级。规则见 `references/grading.md`，三条硬锁：
-
-- D3（matplotlib 通道）**永远拿不到 D0/D1**
-- 来源必须**结构可验**（文件名 / PNG 元数据 / 同目录 `.opju`）
-- 有替代素材 → 最高 D2
-
-## 没有 Origin 怎么办
-
-跑 `replay_recipe.py --dry-run` 的环境预检，会告诉你缺什么。
-
-确实没有 Origin 时用 D3 通道：
-
-```bash
-python d3_backend.py profile.json out.png
-```
-
-产物会被强制标记为 `_matplotlib_D3`，认证必然是 D3。
-**这是刻意设计**：D3 只证明"方法可复现"，不证明"复刻了原图"。
-不要拿 D3 的产物声称 D0/D1。
-
-## 一定要先读的三件事
-
-| 文件 | 为什么必须读 |
+| 项 | 事实 |
 |---|---|
-| `references/known-limits.md` | 哪些差距**已经证明修不了**。不读会重复踩别人踩过的坑 |
-| `references/capability-matrix.md` | Origin 哪些属性有效、哪些是 noop。不读会写出"设了但没生效"的代码 |
-| `references/grading.md` | 什么时候可以声称成功。不要自己发明标准 |
+| 操作系统 | **只有 Windows**。Origin 没有 macOS/Linux 版；其他系统上 `doctor` 会早退并说明 |
+| Origin | 必须已安装且授权（商业许可）；`originpro` 随 Origin 提供 |
+| 已验证版本 | Origin 2026b（本技能作者机器）、Origin 2024（动画工作流来源机器） |
+| 其他版本 | 不保证。靠 `capability.py` 的探针现场测，测不出来就报"未知"并降级 |
+| 标定 | 每台机器一次；换机器、换 Origin 版本、系统更新过字体 = 过期 |
+| 素材 | 技能包内**不含**任何论文图或他人素材，`examples/` 全是合成数据 |
 
-## 构建顺序（必须按这个来，顺序错了会得到一张空白图）
+## 不许做的事
 
-```
-1. 规划图层
-     色带层[i]  ← 先建（在下）
-     数据层[i]  ← 后建（在上）
-     覆盖层     ← 最后建（在最上，放文字/图片）
-2. 每个数据层设矩形（set_axis，只设 left/top/width/height）
-3. 画色带（fill plot，只画在色带层）
-4. 画曲线（只画在数据层）
-5. **最后**才设轴范围（set_axis 带 xlim/ylim/logy）
-6. 删自动标题（label -r）
-7. 覆盖层画文字/图片
-8. 导出 → qa_compare → certify
-```
+1. **不许用版本号推断行为**。`if version >= "2024"` 一律改成探针。
+2. **不许宣称没测过的能力**。代码支持 ≠ 验证过（散点形状、虚线相位、右 Y 轴目前属"未测量"）。
+3. **不许把失败包装成通过**。缺素材、缺能力、尺寸差 1 px，都要写进分数和报告。
+4. **不许跳过 `check_animatable` 直接渲帧**。它会告诉你缺哪张表、哪几列。
 
-三条理由（都是实测，见 `known-limits.md` 附录 A）：
+## 文档地图
 
-- **多面板时色带层要先建**：z 序 = 图层创建顺序，后建的在上会完全遮住
-  先建的。单面板不需要拆层——同一图层里 fill 和曲线可以共存
-  （`selftest_prims` 的 `curve_on_top` 就是这条的断言）。
-- **轴范围必须最后设**：`add_plot` 会把轴重置成默认 0..10，不是数据范围。
-- **覆盖层用 `make_bare()`，数据层绝对不能用**：它会把 `type` 设成 1、
-  范围设成 0..1，把 log 轴和你的 `xlim/ylim` 全部覆盖掉。
-
-## 最容易犯的二十二个错（都是实测踩出来的）
-
-1. **`showaxes=0` 去不掉轴框**。轴线一直在画（实测残留 13 万黑像素）。
-   只能把图层扩到页面外（`make_bare`）。
-2. **`\b()` 是下标不是粗体**。只有 `\B()` 是粗体。
-3. **原生刻度线根本不存在**。`ticks=1/5` 是 noop，刻度线必须自绘。
-4. **同一条 `set` 里 `-w` 会让 `-pf` 静默失效**。填充会掉，且无报错。
-   一条 `set` 一个选项。
-5. **多图层会全局缩放文字**。多个"远小于页面"的图层会让页面内所有
-   文字缩小（实测 0.79×）。缩略图不要做成小图层，导出后用 PIL 合成。
-6. **`set` 必须先激活图层，且在同一批命令里**。`layer -s N;` 单独执行
-   会被切走，之后的 `set` 落到别的图层却返回 True。
-7. **同一列加到多个图层后绘图名不唯一**（都叫 `Book1_A`），
-   `set_style` 必须显式传 `layer=`，否则只有第一个面板上色。
-8. **`add_plot` 的 sheet 必须是工作表对象**，传字符串会静默返回 None。
-9. **`GraphObject` 没有 `Remove()`**，删自动标题要用 `label -r XB`。
-10. **`-wp` 才是线宽，`-w` 是连线开关**。写错的话所有曲线恒为 1 px。
-11. **刻度数字不是图对象**，`label -r` 删不掉。自绘刻度前必须
-    `layer.x.showlabels=0` + `layer.y.showlabels=0`，否则图上有两套数字
-    （表现为"每个刻度旁多出一个 0"）。
-12. **`save_fig` 只认宽度**，高度由内容决定。`make_bare()` 把图层扩到页外
-    后，导出图会比页面高（实测 3360 → 3403）。必须传 `out_h` 裁回。
-13. **列名别用 `X` / `A` 这类单字母**。它们撞 Origin 内部保留名：
-    `add_plot` 当时正常，一旦 `set_axis` 设范围，曲线被**静默重绑定成
-    y=x**，Y 轴标题退回 `X`，全程无报错。用 `cycle`/`stress`/`time`。
-14. **数据图层不能用 `make_bare()`**。它会把轴范围改成 -3..106，
-    之后再 `set_axis` 是按扩后大图层算百分比，曲线只画出前一半。
-    `make_bare` 只给覆盖层用。
-15. **`refresh;` 返回 False 且无效**；`rescale;` 会覆盖手设的轴范围。
-    设完范围不需要额外刷新，`layer -s N` 重新激活即可。
-16. **轴标题不能用 `layer.x.label$ = "..."` 设**（实测 `exec=False`）。
-    自动标题只能 `label -r XB/XT/YL` 删掉，然后手绘。
-17. **右 Y 轴没有原生开关**。`layer.y.position=2` / `layer.y.side=2` /
-    `layer.y2.show=1` 等 7 个候选**全部 `exec=True` 但像素零变化**。
-    双 Y 轴的做法是：第二图层给独立的 `ylim`，右轴的刻度数字与标题**手绘**。
-18. **`Legend.show=0` 无效**，隐藏自动图例要用 `label -r Legend`。
-    手工图例的**线样**不能用 `draw -l`（不渲染），
-    要建一个微型图层（轴 0..1、画平线、`layer.x/y.thickness=0`）
-    再 `delete_auto_titles`，否则列名会变成轴标题画到主图上。
-19. **`make_bare()` 会把 `showlabels` 重新打开**。它改了图层矩形，
-    Origin 把这当成"重置显示配置"。顺序必须是：先 `make_bare`，
-    **再**关一次 `showlabels` / 跑一次 `delete_auto_titles`，
-    否则原生刻度和你手绘的叠成两列（实测 MAD 8.15 → 4.14，缺字 33 → 6）。
-20. **误差棒没有原生支持**。`set %C -eb`、`layer.plot1.errorbar.show`、
-    `plotxy -eb` 全部 `exec=False`；`layer -eb` 与
-    `wks.col3.type=N`（N=0..7，建图前设）共 16 组 `exec=True` 但像素零变化。
-    用 `add_errorbar_segments()` 自绘（线段 + `nan` 断点）。
-21. **柱宽属性根本没暴露**。`set %C -bw` 各种值零变化，`-bw 30` 和
-    `-g 10/30/50` 会**删掉整根柱子**。theme 访问器穷举 40 个键，
-    只有 `color`/`line.width`/`symbol.size`/`transparency`。
-    用 `add_bar_series()`（阶梯数据 + 填充）精确控制宽度。
-22. **`kind='c'` 才是柱，`'b'` 会 `KeyError`**。
-
-第 6~9 条是冷启动盲测暴露的：一个只读 `SKILL.md` 的执行者用这套方法
-做同族新图，第一次跑出 MAD 35.66（比已完成案例差一个数量级）。
-说明**接口契约比绘图技巧更容易出事**。
-
-## 交付什么
-
-- `<name>.opju`（Origin 工程，主产物）
-- `<name>.pdf`（矢量）
-- `<name>_600dpi.png`（位图）
-- `profile.json`、`recipe.json`、`expected.json`
-- `report.md`（认证报告，含未验证项清单）
-
-**未验证项必须随报告交付。** 不许"猜了但不说"。
-
-## 用词
-
-这条流程里有几个词有严格含义，别混用：
-
-- **量测**（measured）：程序跑出来的，可复现、可 diff
-- **判定**（assumed）：人或 agent 判的，必须标来源
-- **复刻**：重建了 Origin 工程
-- **重画**：只是画了一张像的图（D3）
-
-把"重画"说成"复刻"是本流程里最严重的错误。
+| 文件 | 内容 |
+|---|---|
+| `workflows/replicate.md` | 复刻全流程（量测→构建→验收），含模板代码与 9 类坑 |
+| `workflows/animate.md` | 动画全流程（探测→配置→渲染→合成→验收） |
+| `workflows/audit.md` | 只评不改的用法 |
+| `references/origin-truths.md` | **Origin API 事实总表**（14 条，按版本分栏，冲突项标来源；由 `probe_truths.py` 生成） |
+| `README.md` | 对外介绍：能做到什么、做不到什么、装法与 5 分钟上手 |
+| `references/capability-matrix.md` | 能力矩阵：哪些能做、哪些是静默失败 |
+| `references/known-limits.md` | 已知极限与踩坑全表（1000+ 行） |
+| `references/grading.md` | D0–D3 判据与算法 |
+| `references/profile-schema.md` | `profile.json` 字段定义 |
+| `references/implementation.md` | 脚本架构与数据流 |
+| `references/animation-originpro-notes.md` | 动画侧的 COM/LabTalk 实测（2024 版原稿） |
+| `references/animation-encoding-notes.md` | GIF/MP4 编码、调色板、字体、版式 |
+| `references/animation-worked-example.md` | 真实案例复盘（四层瀑布 + 双路同步） |

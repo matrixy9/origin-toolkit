@@ -1,11 +1,12 @@
-# 统一换行符：避免 Windows 上 commit、别人 clone 后整仓库"全改了"
+# 统一换行符：避免 Windows 上提交、别人 clone 后"整个仓库都改了"
 * text=auto eol=lf
 
-# 二进制（本项目按设计不含图片素材，这里只是防止将来误加）
+# 二进制
 *.png  binary
 *.jpg  binary
 *.pdf  binary
 *.opju binary
+*.opjx binary
 
 # 文档按 Markdown 识别
 *.md   text eol=lf

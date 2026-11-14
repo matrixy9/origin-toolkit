@@ -297,6 +297,91 @@ def dimage(op, layer, name, path, x, y, dx, dy):
 # 文字
 # ==========================================================================
 
+def suppress_axis_ticks(op, axes: str = "xy") -> dict:
+    """关掉原生刻度线，返回每根轴"关之前有几根"。
+
+    实测结论（2026b，`probe_ticks.py` 逐条验过）：
+
+        layer.x.tickdir / ticklength / tickstyle / tickstyle / minorticks  → 全 noop
+        layer.x.ticks = 1        → 会多出一排朝内的刻度（语义不明，别用）
+        layer.x.majorticks = 0   → **真的把刻度关掉**（只剩轴框线）
+        layer.x.majorticks = N   → 刻度条数变成 N
+
+    所以"换方向"这件事没法靠属性做，唯一可靠的路是：**关掉原生刻度，自己画**
+    （`draw_ticks`）。这也解释了为什么以前所有案例的刻度都朝外——
+    从来没控制过，一直是 Origin 默认值。
+    """
+    seen = {}
+    for a in axes:
+        # 读回来可能是 NaN（实测 2026b 上 `majorticks` 只写不读），
+        # 所以这里只做"尽力记录"，不把读取当成前置条件。
+        n = op.lt_float("layer.%s.majorticks" % a)
+        seen[a] = None if (n is None or n != n) else int(n)
+        op.lt_exec("layer.%s.majorticks = 0;" % a)
+    return seen
+
+
+def _page_px_to_ovl(ax, page_px, px: float, py: float):
+    """页面像素 → 覆盖层图层的坐标（覆盖层被扩到页面外，直接拿 % 会偏）。"""
+    pct_x = px / float(page_px[0]) * 100.0
+    pct_y = py / float(page_px[1]) * 100.0
+    fx, fy = ax.page_to_frac(pct_x, pct_y)
+    return ax.frac_to_data(fx, fy)
+
+
+def draw_ticks(op, layer, ax, page_px, axis: str, frame_px: tuple,
+               positions_px, length_px: float, direction: str = "in",
+               width_px: float = 5.0, env=None, color=(0, 0, 0),
+               prefix: str = "tk", start_offset_px: float = 0.0):
+    """按量测值自绘刻度线。
+
+    `axis`        : 'y'（左边框，刻度沿水平方向）或 'x'（下边框，沿垂直方向）
+    `frame_px`    : (x0, y0) 该轴的帧线位置：y 轴给左边框的 x，x 轴给下边框的 y
+    `positions_px`: 刻度在另一方向上的位置（y 轴给每根的 y，x 轴给每根的 x）
+    `direction`   : 'in' 朝内 / 'out' 朝外
+    `width_px`    : 刻度线粗细（像素），会按 env.dpi 换成 pt
+
+    长度与粗细都从参考图量出来（`solve_ticks.py`），这里不写任何常数。
+
+    `start_offset_px`：刻度起点相对帧线的偏移。profile 里的面板矩形取的是
+    轴框**外沿**，而参考图里量到的刻度从轴框**内沿**开始，两者差一个轴框厚度
+    （实测 6 px）。不传这个偏移，画出来的刻度会短 6 px——第一次 A/B 就是 32 vs 37。
+    传 `solve_ticks` 输出里的 `spine_px` 即可。
+    """
+    if direction not in ("in", "out"):
+        raise ValueError("direction 只支持 in / out（both 请画两遍）")
+    w_pt = None
+    if env is not None:
+        w_pt = float(width_px) / (env.dpi / 72.0)
+    else:
+        w_pt = float(width_px) / 8.3333          # 600dpi 的兜底换算
+
+    made = []
+    for i, pos in enumerate(positions_px):
+        if axis == "y":
+            x0 = float(frame_px[0])
+            if direction == "in":
+                x0 += start_offset_px
+                x1 = x0 + length_px
+            else:
+                x1 = x0 - length_px
+            p1 = _page_px_to_ovl(ax, page_px, x0, pos)
+            p2 = _page_px_to_ovl(ax, page_px, x1, pos)
+        else:
+            y0 = float(frame_px[0])
+            if direction == "in":
+                y0 -= start_offset_px
+                y1 = y0 - length_px
+            else:
+                y1 = y0 + length_px
+            p1 = _page_px_to_ovl(ax, page_px, pos, y0)
+            p2 = _page_px_to_ovl(ax, page_px, pos, y1)
+        made.append(dline(op, layer, "%s_%s%d" % (prefix, axis, i),
+                          p1[0], p1[1], p2[0], p2[1],
+                          color=color, width_pt=w_pt))
+    return made
+
+
 def draw_tick_labels(op, layer, ax, blocks, values, fs_pt, env,
                      page_px, prefix="tk", halign="right", bold=False):
     """按 `solve_axis_range --json` 给出的刻度块 bbox，把刻度数字画回去。

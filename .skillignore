@@ -31,3 +31,8 @@ cases/**/REF*.png
 # 探针中间产物
 scripts/_probe_*/
 scripts/_probe_*.json
+
+# demo / probe 的运行产物（可随时重跑生成）
+scripts/_demo/
+scripts/_truths/
+scripts/truths.json

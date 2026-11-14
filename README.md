@@ -1,177 +1,139 @@
-# origin-figure-replication
+# Origin Toolkit
 
-**把论文里的图，变成可以继续编辑的 Origin 工程。**
+**在 Windows 上用 Origin 干两件事：把论文里的图复刻成可编辑的 `.opju`，把 `.opju` 做成 GIF/MP4 动图。**
 
-给它一张参考图，它反解出坐标范围、字号、面板矩形、配色，在 Origin 里重建一份
-`.opju`，再和原图逐像素比对，给出一个可核查的复刻等级。
-
-产物是 Origin 原生工程文件——不是截图，不是图片替换，是能继续改数据、改轴、
-改样式的真图。
+不用在 matplotlib 里重画，不用截图，产物是能继续改数据、改轴、改样式的 Origin 原生工程。
 
 ```
-参考图  →  量测  →  反解  →  构建 Origin 工程  →  像素比对  →  分级认证
-          inspect_ref  solve_*   origin_prims      qa_compare    certify
+参考图 ──▶ 复刻 ──▶ .opju ──┬──▶ 静态图（论文/报告用）
+                            └──▶ 动画 ──▶ GIF / MP4（汇报用）
 ```
 
-![参考图与 Origin 复刻结果并排对比：MAD 2.16，差异 >40 的像素 1.09%，认证等级 D1](docs/compare.png)
+两条路都带**可核查的分数**，不是"看着像"。
 
-左为参考图，右为复刻产物导出的 PNG。两边都是 5400×3600 @600 dpi，
-逐像素 MAD 2.16，差异 >40 的像素占 1.09%，全部落在图形边缘的抗锯齿带上。
-右边的曲线、柱子、误差棒、文字、轴框都是 Origin 对象，`.opju` 里可以逐条改。
+---
 
-## 为什么值得用
+## 5 分钟上手
 
-### 它解决的是一个真实存在、但没人系统记录过的问题
+```bash
+# 0. 体检（不启动 Origin，2 秒）
+python scripts/okit.py doctor
 
-Origin 的 Python API 有大量**"返回 True 但什么都没做"**的静默失败。
-脚本跑完没有报错，图却没变——这是 Origin 自动化最难跨过的一道坎。
+# 1. 首次使用：标定（每台机器一次，约 5 分钟，需要 Origin）
+cd scripts
+python probe_capability.py     # → caps.json（能力探针）
+python calibrate.py            # → env.json（字号/字宽/墨迹量化）
 
-这个项目把踩过的坑全部记录成了可执行的护栏，你现在可以直接跳过它们：
+# 2. 看一眼真东西（约 1 分钟，需要 Origin）
+python okit.py demo            # 造图 → 探结构 → 渲帧 → 合成 → 打分
+```
 
-| 你以为的写法 | 你以为的效果 | 实际发生的事 |
+`demo` 跑完会在 `scripts/_demo/video/` 留下 `demo.gif`、`demo.mp4` 和
+`anim_scorecard.json`（等级 A1）。它跑通 = 整条链路通。
+
+---
+
+## 它能做到什么（都是实测，不是宣称）
+
+| 能力 | 实测结果 | 证据 |
 |---|---|---|
-| `-w 10` | 线宽 10pt | **`-w` 是连线开关**，线宽恒为 1px |
-| `layer -s 3` 然后 `set` | 样式设到 3 号图层 | 图层没激活，样式落到别处，**返回 True** |
-| `plot.name = "x"` | 改名成功 | 返回 True，**名字没变** |
-| 列名叫 `X` / `A` | 正常折线 | **设轴范围后曲线变成 y=x**，无报错 |
-| 数据图层用 `make_bare()` | 让图层可画文字 | 轴范围被改成 -3..106，曲线只画一半 |
-| `refresh;` | 强制重绘 | 返回 False，无效 |
-| `set %C -eb ...` | 给曲线加误差棒 | 语法不认；**Origin 侧根本没有误差棒开关** |
-| `set %C -bw 30` | 把柱子调窄 | **整根柱子消失** |
-| `make_bare()` 之后不再关标签 | 干净页面 | 刻度叠成两列 |
+| 静态 2D 图复刻 | 6 个案例：5 个 **D1**、1 个 **D2**；MAD 1.5–7.4 @600 dpi | `cases/*/scorecard.json` |
+| 复杂版面 | 8 面板 + log 轴 + 13 条色带 + 10 张位图（R3）；3 色带 + 2 照片（Q3） | 同上 |
+| 逐帧动画 | 曲线生长、标记点沿曲线移动、峰值引线延时、文字延时、双路拼接、顶部数据表 | `references/animation-worked-example.md` |
+| 动画产物验收 | 帧数/尺寸/时长/定格/series 一致性自动判 A0–A2 | `scripts/anim_grade.py` |
+| 环境通用性 | 换机器/换 Origin 版本时用**探针**测行为，不靠版本号猜 | `scripts/probe_truths.py`（14 条，约 10 秒） |
 
-**50 条这样的记录**，每一条都带实测数据和判据，全部在
-[`references/known-limits.md`](references/known-limits.md)。光这一份文档，
-就够省掉你几周的排查。
+### 做不到 / 不承诺
 
-### 它给出的是等级，不是"画得像"
+| 做不到 | 原因 |
+|---|---|
+| **像素级完全一致（D0）** | 真实论文图上从未达成过；页面尺寸受 Origin 0.01 in 量化限制（Q3 就差这 1 px） |
+| **免标定** | 字号是量化的（11.0/11.2 → 79 px、11.5 → 85 px），字宽与墨迹偏移都是机器相关量 |
+| **macOS / Linux** | Origin 只有 Windows 版。非 Windows 上 `okit.py doctor` 会直接告诉你做不了，不会半残运行 |
+| **任意 Origin 版本零调整** | 已验证 2026b（本包）与 2024（动画工作流来源）；其他版本请先跑 `probe_truths.py` |
 
-大多数"AI 画图"给你一张图，你自己看。这个项目给你一个**可核查的分数**：
+---
 
-| 等级 | 含义 | 判据 |
+## 三条路怎么选
+
+| 你手上的东西 | 走哪条 | 读哪个文件 |
 |---|---|---|
-| **D0** | 像素级 | MAD ≤ 2、尺寸完全一致、差异 >40 的像素 ≤1.5%、零 DIFF |
-| **D1** | 结构级 | MAD ≤ 10、零 DIFF，文字逐块核对齐全 |
-| **D2** | 布局级 | 面板/色带/位图位置正确 |
-| **D3** | 方法级 | 只复刻方法，用 matplotlib 出图（带水印，永不授 D0/D1） |
+| 一张图（PNG/TIFF）+ 数据 | 复刻 | `workflows/replicate.md` |
+| 一个已经画好的 `.opju` | 动画 | `workflows/animate.md` |
+| 只想评、不想改 | 审计 | `workflows/audit.md` |
 
-判定器有三道硬锁：来源不可验证的一律封顶 D2；素材是从参考图裁的封顶 D2；
-D3 产物永远不能拿 D0/D1。**分数不能自己刷。**
+两者可以串联，但**中间必须过一次 `check_animatable.py`**：它会按 5 条契约告诉你
+这个 `.opju` 缺哪张表、哪几列，而不是等你渲完 125 帧才发现数字悬空。
 
-### 数字
+---
 
-| 案例 | 版面 | 覆盖特征 | MAD | 差异 >40 | 等级 |
-|---|---|---|---|---|---|
-| Stat | 单面板 | 柱状 + 误差棒 | **2.16** | 1.09% | **D1** |
-| Q3 | 单面板 | 3 色带 + 2 位图 | **1.54** | 1.08% | **D2** |
-| Mesh | 单面板 | 双 Y 轴 + 散点 + 虚线 + 图例 | **2.98** | 1.47% | **D2** |
-| Easy | 单面板 | 线性轴 + 2 曲线 + 标注 | **4.50** | 2.80% | **D1** |
-| M4 | 4 面板 2x2 | 每面板独立缩放 + 右下面板双 Y 轴 | **4.14** | 1.99% | **D1** |
-| R3 | 8 面板 | log 轴 + 13 色带 + 10 位图 | **7.39** | 4.34% | **D1** |
-
-MAD 2.16 是**灰度差**（满量程 255 的 0.85%），不是空间偏移。
-要建立尺度感的话：这张图是 600 dpi，1 像素 = 0.042 mm，
-差异集中在抗锯齿边缘，印刷和屏幕演示都看不出来。
-
-## 快速开始
+## 安装
 
 ```bash
 pip install -r requirements.txt
 ```
 
-首次使用先标定（约 5 分钟，每台机器必须做一次）：
+- `originpro` 不在 PyPI 上随便装——它随 Origin 安装器提供，需先装好 Origin 本体（商业许可）
+- 已验证：Origin 2026b SR2 + originpro 1.1.15 + Python 3.10.11 + numpy 2.2.6 / Pillow 12.3.0
+- 动画合成另需 `imageio-ffmpeg`（装不上时 GIF 仍可用，MP4 需要系统 ffmpeg）
 
-```bash
-cd scripts
-python probe_capability.py      # 14 项能力探针 → caps.json（15 条原语）
-python calibrate.py             # 数值标定 → env.json
-```
+---
 
-然后跑一遍端到端演示：
-
-```bash
-python examples/run_demo.py --level stat      # 柱状 + 误差棒
-python examples/run_demo.py --level multi4    # 4 面板 + 双 Y 轴
-```
-
-它会依次做完 造参考图 → 量测 → 反解 → 构建 → 比对 → 认证，最后打印：
+## 目录
 
 ```
---- 6/6 分级认证 ---
-    等级 = D1   来源 = origin_native
-
---- 附：反解值 vs 生成时的真值 ---
-    xlim 左   反解    -0.0073   真值     0.0000   相对差 0.0073
-    xlim 右   反解     7.0073   真值     7.0000   相对差 0.0010
-    ylim 上   反解    56.1784   真值    56.1000   相对差 0.0014
+origin-toolkit/
+├─ SKILL.md                  agent 入口（三条路由）
+├─ workflows/                复刻 / 动画 / 审计 的完整流程
+├─ scripts/
+│   ├─ okit.py               统一入口：doctor / probe / demo / animate
+│   ├─ envdetect.py          环境体检（不需要 Origin）
+│   ├─ probe_ticks.py        刻度属性实测（哪些开关真能改刻度）
+│   ├─ probe_truths.py       Origin 行为探针（14 条）
+│   ├─ session.py            会话生命周期 + 写数据回读校验
+│   ├─ inspect_ref.py solve_* check_profile.py     量测层（含 solve_ticks 刻度几何）
+│   ├─ origin_prims.py figkit.py                   构建层
+│   ├─ qa_compare.py certify.py d3_backend.py      验收层（D0–D3）
+│   ├─ opju_probe.py check_animatable.py           动画：探结构 + 契约检查
+│   ├─ frame_render.py frame_compose.py            动画：渲帧 + 合成
+│   ├─ anim_grade.py series_merge.py               动画：验收 + 序列合并
+│   ├─ probe_capability.py calibrate.py            标定（每台机器一次）
+│   └─ env.json caps.json                          本机实测值（不入库）
+├─ references/               Origin API 事实表、能力矩阵、已知极限、判据
+├─ cases/                    6 个案例的量测画像与记分卡
+└─ examples/                 可直接跑的构建脚本 + 动画配置模板
 ```
 
-**轴范围反解误差 ≤0.2%**（零起点的轴下限会多留约 0.06 的余量），你可以自己核。
+---
 
-## 工作流
+## 分级
 
-```
-① 量                          ② 建                      ③ 验            ④ 认证
-inspect_ref.py                origin_prims.py            qa_compare.py   certify.py
-  ├ 面板矩形                     ├ set_axis                ├ 轴框位置        ├ D0–D3
-  ├ 13 种字体行高                ├ add_plot                ├ 色带/位图        ├ 三道硬锁
-  ├ 配色表                       ├ add_bar_series          ├ 文字逐块核对     └ 来源判定
-  └ 色带 / 位图区域               └ add_errorbar_segments   └ MAD / >40
-       ↓                              ↑
-solve_axis_range.py            solve_font_size.py
-  反解 xlim/ylim/右轴            反解字号
-```
+**复刻（`certify.py`）**：`D0` 像素级（MAD≤2、尺寸精确、>40 像素≤1.5%）／`D1` 结构级（MAD≤10、零 DIFF）／`D2` 布局级／`D3` 仅方法（matplotlib，带水印，永不授 D0/D1）。
+三道硬锁：来源不可验证封顶 D2、素材是裁自参考图封顶 D2、D3 永不得 D0/D1。
 
-**没有一个数字是猜的**：轴范围、字号、面板矩形、刻度位置全部由工具
-从参考图反解（`solve_axis_range` / `solve_font_size`），构建脚本只做组装。
-换一张图，重量一次、重新组装即可——两个完整示例见
-[`examples/`](examples/)。
+**动画（`anim_grade.py`）**：`A0` 结构全对 + 末帧与静态图 MAD≤2 ／`A1` 结构全对（或无末帧参考）／`A2` 只证明能播。
 
-## 能做什么
+分数都写进 JSON，能逐项指到数值。**说不出数值的"看起来对"不算通过。**
 
-- **版面**：单面板到 8 面板，2x2 网格，独立缩放
-- **坐标轴**：线性 / log，双 Y 轴（左右各自的范围与刻度）
-- **曲线**：实线、虚线、散点、分段线、空心/实心符号
-- **填充**：色带、面积填充、柱状（宽度精确可控）
-- **误差棒**：对称/非对称，帽宽可控
-- **文字**：横排、竖排、粗体、上下标，字号自动反解
-- **位图**：照片/插图定位，误差 ≤1px
-- **图例**：多行、自定义线样
+---
 
-所有产物都是 Origin 原生对象，能在 Origin 里继续编辑。
+## 两条硬规矩
 
-## 环境要求
+1. **不许用版本号推断行为**。所有关键行为都走探针（`probe_truths.py`），测不出来就报"未知"并降级。
+2. **不许把失败包装成通过**。缺素材、缺能力、尺寸差 1 px，都要写进分数和报告。
 
-- Windows
-- Origin 2019+（实测 2026b）与配套的 `originpro` 包
-- Python 3.9+（实测 3.10.11）
-- `numpy` / `pandas` / `Pillow`
+---
 
-`originpro` 随 Origin 安装器提供，不在 PyPI 上。
+## 已知问题（透明列出）
 
-## 文档
+- **刻度线**：已经能控制（`solve_ticks.py` 量 → `suppress_axis_ticks` 关原生 → `draw_ticks` 自绘），
+  `qa_compare` 也加了"刻度线"一项。但 `cases/figStat`、`cases/figM4` 的 scorecard 是在加这一项**之前**评的
+  （当时判 D1）；按新判据，那两张**未修刻度**的产物是 D2。重跑构建（`ticks.json` + 自绘）后回到 D1。
+  figStat 的 A/B 实测：修前 `out/6根/21px` → 修后 `in/5根/37px`，MAD 2.16 → 2.09。
+- 散点形状、虚线相位、右 Y 轴：代码支持但**无案例验证**，属"未测量"
+- 动画工作流的原始实现在 Origin 2024 上验证，细节差异见 `references/origin-truths.md` 的 A/B 两列
+- `frame_render.py` 的逐帧回读校验只覆盖曲线截断，标记点/引线未逐项校验
 
-| 文件 | 内容 |
-|---|---|
-| [`SKILL.md`](SKILL.md) | 完整工作流、构建顺序、22 条实测陷阱 |
-| [`references/known-limits.md`](references/known-limits.md) | **50 条静默失败记录**，每条带判据与实测数据 |
-| [`references/grading.md`](references/grading.md) | D0–D3 判定细则与三道硬锁 |
-| [`references/capability-matrix.md`](references/capability-matrix.md) | 18 项原语的能力矩阵 |
-| [`references/implementation.md`](references/implementation.md) | 实现架构与量测层设计 |
-| [`references/profile-schema.md`](references/profile-schema.md) | profile.json 字段规范 |
+## 许可
 
-## 自检
-
-```bash
-python scripts/figkit.py                     # 字号/墨迹换算 9 项
-python scripts/solve_font_size.py --selftest # 字号反解 6 项闭环
-python scripts/solve_axis_range.py --selftest# 轴范围反解 2 项闭环
-python scripts/envcheck.py                   # 环境指纹核对
-python scripts/selftest_prims.py             # 15 项原语集成验收（需 Origin）
-```
-
-全部离线项可在没有 Origin 的机器上跑。
-
-## 协议
-
-MIT
+MIT。技能包内**不含**任何论文图或他人素材，`examples/` 与 `scripts/_demo/` 全部是合成数据。

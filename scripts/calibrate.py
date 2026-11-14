@@ -407,13 +407,17 @@ def main():
           % (info["w_in"], info["h_in"], max(steps)))
 
     # ---------------- 6. 像素换算常数 ----------------
+    # **不写 page_px**：那是本次标定用的那张页面的尺寸（旧值 7405×6113 是 R3 的页面），
+    # 不是"本机常数"。留在 env.json 里会被误当成通用量——有人照着它算坐标就全错。
+    # 页面像素一律由 profile.json 的 canvas 给出。
     env["units"] = dict(
         dpi=dpi,
         px_per_pt=dpi / 72.0,
-        page_px=[int(round(pw * dpi)), int(round(ph * dpi))],
-        note="所有 pt→px、页面%→px 都用这里的 dpi，不要写死 600",
+        note="所有 pt→px、页面%→px 都用这里的 dpi，不要写死 600；"
+             "页面像素尺寸属于具体图，见 profile.json 的 canvas",
     )
-    print("units: dpi=%.3f  page_px=%s" % (dpi, env["units"]["page_px"]))
+    print("units: dpi=%.3f  px_per_pt=%.4f（页面像素尺寸不写入，属具体图）"
+          % (dpi, env["units"]["px_per_pt"]))
 
     # ---------------- 7. 并入 caps ----------------
     if a.caps and os.path.isfile(a.caps):

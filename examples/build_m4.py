@@ -56,6 +56,8 @@ M = PROF["measured"]
 AX = {i: json.load(open(os.path.join(WORK, "axis%d.json" % i),
                         encoding="utf-8")) for i in (1, 2, 3, 4)}
 AX1 = AX[1]
+TICKS_PATH = os.path.join(WORK, "ticks.json")
+TICKS = json.load(open(TICKS_PATH, encoding="utf-8")) if os.path.isfile(TICKS_PATH) else None
 AX4 = AX[4]
 
 W_PX, H_PX = M["canvas"]["w_px"], M["canvas"]["h_px"]
@@ -244,6 +246,21 @@ def main():
     op.lt_exec("win -a %s; layer -s %d;" % (gp.name, idx6))
 
     n_txt = 0
+    # 刻度线：每个面板都要先关原生刻度（按层），再按量测自绘
+    if TICKS:
+        yt = TICKS["y"]
+        for k in range(idx6):
+            op.lt_exec("win -a %s; layer -s %d;" % (gp.name, k + 1))
+            P.suppress_axis_ticks(op, "xy")
+        for i, pn in enumerate(PANELS):
+            a = AX[i + 1]
+            pos = [round((b["top"] + b["bottom"]) / 2.0, 1) for b in a["y"]["blocks"]]
+            P.draw_ticks(op, ovl, ax, (W_PX, H_PX), "y", (pn["left"], 0), pos,
+                         yt["length_px"], yt["direction"],
+                         width_px=yt.get("spine_px", 5), env=env,
+                         prefix="tkY%d" % i, start_offset_px=yt.get("spine_px", 0))
+        op.lt_exec("win -a %s; layer -s %d;" % (gp.name, idx6))
+
     # 逐面板画刻度数字（位置来自该面板自己的 axis{N}.json blocks）
     for i, pn in enumerate(PANELS):
         a = AX[i + 1]

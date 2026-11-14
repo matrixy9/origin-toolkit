@@ -537,6 +537,41 @@ def compare(prof, out_png, ref_png=None, out_dir=None):
             add("文字完整度", "%d 块" % checked,
                 "%d 块缺失" % n_miss, lvl, note)
 
+    # ---- 8.5 刻度几何（方向 / 条数 / 长度）----
+    # 为什么加这一项：Origin 的刻度线**改不动方向**（tickdir/ticklength 全 noop），
+    # 而各案例一直用默认值——参考图朝内、复刻图朝外、密度还不一样，
+    # 但 MAD 只有 2~7（刻度只占极少像素），于是六个案例全判 D1，属于典型假绿。
+    # 检测器与构建侧共用 `solve_ticks`，口径一致；量不到（例如柱状图把刻度压在
+    # 柱子下面）就说"不可测"，不给分。
+    if ref is not None:
+        try:
+            import solve_ticks as _ST
+            rt = _ST.solve(ref_png)
+            ot = _ST.solve(out_png)
+            for ax, name in (("y", "刻度线(左轴)"), ("x", "刻度线(下轴)")):
+                r_, o_ = rt[ax], ot[ax]
+                if r_["count"] == 0 and o_["count"] == 0:
+                    add(name, "不可测", "不可测", "NEAR",
+                        "两侧都量不到刻度（被柱子/色带挡住），本条不计入判定")
+                    continue
+                same_dir = r_["direction"] == o_["direction"]
+                dn = abs(r_["count"] - o_["count"])
+                dl = abs(r_["length_px"] - o_["length_px"])
+                if same_dir and dn == 0 and dl <= 3:
+                    lvl = "EXACT"
+                elif same_dir and dn <= 1 and dl <= 6:
+                    lvl = "PASS"
+                elif same_dir:
+                    lvl = "NEAR"
+                else:
+                    lvl = "DIFF"
+                add(name,
+                    "%s/%d根/%dpx" % (r_["direction"], r_["count"], r_["length_px"]),
+                    "%s/%d根/%dpx" % (o_["direction"], o_["count"], o_["length_px"]),
+                    lvl, "" if same_dir else "方向不一致：Origin 默认朝外，必须自绘（draw_ticks）")
+        except Exception as e:
+            add("刻度线", "—", "—", "NEAR", "刻度检测失败：%r" % e)
+
     # ---- 9. 全图指标 ----
     if ref is not None:
         size_ok = (ref.shape == out.shape or

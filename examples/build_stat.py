@@ -62,6 +62,10 @@ WORK = os.environ.get("WORK_DIR", HERE)
 PROF = json.load(open(os.path.join(WORK, "profile.json"), encoding="utf-8"))
 M = PROF["measured"]
 AX = json.load(open(os.path.join(WORK, "axis.json"), encoding="utf-8"))
+# 刻度几何（方向/长度/条数）：由 `solve_ticks.py` 从参考图量出。
+# 没有这个文件也能跑，但刻度会退回 Origin 默认（**朝外**，与多数论文图相反）。
+TICKS_PATH = os.path.join(WORK, "ticks.json")
+TICKS = json.load(open(TICKS_PATH, encoding="utf-8")) if os.path.isfile(TICKS_PATH) else None
 
 W_PX, H_PX = M["canvas"]["w_px"], M["canvas"]["h_px"]
 W_IN, H_IN = M["canvas"]["w_in"], M["canvas"]["h_in"]
@@ -122,6 +126,23 @@ def main():
     P.delete_auto_titles(op, gl)
     # 关掉自动图例：`Legend.show=0` 无效，只有 `label -r Legend` 有效
     op.lt_exec("win -a %s; layer -s 1; label -r Legend;" % gp.name)
+
+    # 刻度线：先关原生（tickdir 类属性全 noop，只能关掉 majorticks），再按量测自绘
+    if TICKS:
+        op.lt_exec("win -a %s; layer -s 1;" % gp.name)
+        P.suppress_axis_ticks(op, "xy")
+        yt = TICKS["y"]
+        pos = [round((b["top"] + b["bottom"]) / 2.0, 1) for b in AX["y"]["blocks"]]
+        P.draw_ticks(op, ovl, ax, (W_PX, H_PX), "y", (PL["left"], 0), pos,
+                     yt["length_px"], yt["direction"], width_px=yt.get("spine_px", 5),
+                     env=env, prefix="tkY", start_offset_px=yt.get("spine_px", 0))
+        xt = TICKS["x"]
+        if xt["count"]:
+            posx = [round((b["left"] + b["right"]) / 2.0, 1) for b in AX["x"]["blocks"]]
+            P.draw_ticks(op, ovl, ax, (W_PX, H_PX), "x", (PL["bottom"], 0), posx,
+                         xt["length_px"], xt["direction"], width_px=xt.get("spine_px", 5),
+                         env=env, prefix="tkX", start_offset_px=xt.get("spine_px", 0))
+        op.lt_exec("win -a %s; layer -s %d;" % (gp.name, idx2))
 
     P.draw_tick_labels(op, ovl, ax, list(reversed(AX["y"]["blocks"])),
                        ["%g" % v for v in (0, 10, 20, 30, 40, 50)],

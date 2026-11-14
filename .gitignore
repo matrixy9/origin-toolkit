@@ -38,3 +38,11 @@ scripts/_probe_*.json
 
 # ---- 演示中间产物 ----
 .pi/
+
+# ---- okit demo / probe 的中间产物 ----
+# demo 会现场造一个示例 opju、渲 40 帧、出 gif/mp4；这些都不该进仓库。
+scripts/_demo/
+scripts/_truths/
+scripts/truths.json
+scripts/_probe_errbar2/
+scripts/_probe_extra/

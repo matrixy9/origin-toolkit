@@ -10,5 +10,8 @@ numpy>=1.21
 pandas>=1.3
 Pillow>=9.0
 
+# 动画合成用：GIF/MP4 编码。装不上时 GIF 仍可用（Pillow），MP4 需要系统 ffmpeg。
+imageio-ffmpeg>=0.4
+
 # 仅 Windows 需要（Origin 本身只支持 Windows）
 # pywin32 由 originpro 拉取，这里不重复声明

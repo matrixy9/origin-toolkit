@@ -1,0 +1,205 @@
+{
+  "_comment": "动画配置模板。frame_render.py 与 frame_compose.py 共用一份，各自忽略不认识的键。\n所有路径可写相对路径（相对 config 文件所在目录），也可写绝对路径。\n下面所有数字（nframes/duration_ms/width/size/...）都是作者机器上某个真实案例的实测值，\n是**默认值**，不是通用常数；换案例必须重新量。",
+  "opju": "source.opju",
+  "work_copy": "out/_anim_src.opju",
+  "graph": "Graph2",
+  "frames_dir": "out/frames",
+  "series_out": "out/series.json",
+  "width": 1500,
+  "nframes": 125,
+  "label_order": [
+    "L1",
+    "L2",
+    "L3",
+    "L4"
+  ],
+  "curves": [
+    {
+      "book": "Book1",
+      "cols": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "labels": [
+        "L4",
+        "L3",
+        "L2",
+        "L1"
+      ]
+    }
+  ],
+  "trails": [
+    {
+      "book": "SphereMarkers",
+      "step": 5,
+      "cursor": true,
+      "groups": [
+        {
+          "x": 0,
+          "y": 1,
+          "z": 2,
+          "curve": 0
+        },
+        {
+          "x": 3,
+          "y": 4,
+          "z": 5,
+          "curve": 1
+        },
+        {
+          "x": 6,
+          "y": 7,
+          "z": 8,
+          "curve": 2
+        },
+        {
+          "x": 9,
+          "y": 10,
+          "z": 11,
+          "curve": 3
+        }
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "book": "PeakGuides",
+      "groups": [
+        {
+          "cols": [
+            0,
+            1,
+            2
+          ],
+          "reveal": 79
+        },
+        {
+          "cols": [
+            3,
+            4,
+            5
+          ],
+          "reveal": 76
+        },
+        {
+          "cols": [
+            6,
+            7,
+            8
+          ],
+          "reveal": 49
+        },
+        {
+          "cols": [
+            9,
+            10,
+            11
+          ],
+          "reveal": 31
+        }
+      ]
+    }
+  ],
+  "texts": [
+    {
+      "name": "Text",
+      "layer": 1,
+      "reveal": 79
+    },
+    {
+      "name": "Text2",
+      "layer": 1,
+      "reveal": 79
+    },
+    {
+      "name": "Text3",
+      "layer": 1,
+      "reveal": 76
+    },
+    {
+      "name": "Text4",
+      "layer": 1,
+      "reveal": 49
+    },
+    {
+      "name": "Text5",
+      "layer": 1,
+      "reveal": 31
+    }
+  ],
+  "restore_final": true,
+  "test_frames": [
+    0,
+    31,
+    79,
+    124
+  ],
+  "probe_frames": [
+    0,
+    31,
+    79,
+    124
+  ],
+  "out_dir": "out/video",
+  "left": {
+    "_comment": "可选：第二路逐帧图像（如逐帧实拍标注）。不用就把整个 left 键删掉。",
+    "frames_dir": "out/left_frames",
+    "pattern": "f_%03d.png",
+    "crop": null
+  },
+  "right": {
+    "frames_dir": "out/frames",
+    "pattern": "f%03d.png",
+    "crop": "auto"
+  },
+  "content_height": 870,
+  "gap": 36,
+  "table": {
+    "enabled": true,
+    "size": 41,
+    "band": null,
+    "font": "C:/Windows/Fonts/times.ttf",
+    "font_italic": "C:/Windows/Fonts/timesi.ttf",
+    "columns": [
+      "L1",
+      "L2",
+      "L3",
+      "L4"
+    ],
+    "colors": [
+      "#C1440E",
+      "#B0486E",
+      "#1F7F81",
+      "#3D7D33"
+    ],
+    "rows": [
+      {
+        "label": "A_{f} [m^{2}]",
+        "source": "A",
+        "fmt": "%.3f"
+      },
+      {
+        "label": "H [m]",
+        "source": "H",
+        "fmt": "%.2f"
+      }
+    ],
+    "time": {
+      "enabled": true,
+      "label": "T [min]",
+      "fmt": "%03d"
+    }
+  },
+  "series_file": "out/series.json",
+  "duration_ms": 130,
+  "hold_frames": 10,
+  "gif_width": 900,
+  "gif_colors": 160,
+  "make_mp4": true,
+  "make_gif": true,
+  "mp4_name": "animation.mp4",
+  "gif_name": "animation.gif",
+  "keep_frames": false
+}
