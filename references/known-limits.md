@@ -1095,8 +1095,19 @@ matplotlib 的 `capsize` 都是**总宽**，于是帽宽整整翻了一倍
    `solve_ticks` 会返回 `count=0`。此时 `qa_compare` 记为"不可测"并跳过，
    不要当成"没有刻度"。
 
-### F4 历史数据的影响
+### F4 后续：两张图已重跑（2026-11-14）
 
-`cases/figStat/scorecard.json` 与 `cases/figM4/scorecard.json` 的 D1 是在加
-刻度项之前评的。按今天的判据，那两份**未修刻度**的产物应是 D2。
-把它们当"能力下限"看没问题，但不要引用成"刻度也对了"。
+`cases/figStat` 与 `cases/figM4` 已用"量测+自绘"的流程重建并通过认证：
+
+| 案例 | 刻度项 | MAD 变化 | 等级 |
+|---|---|---|---|
+| figStat | `out/6根/21px` → `in/5根/37px`（EXACT） | 2.16 → **2.09** | D1 |
+| figM4 | 左轴 `in/14根/28px`（PASS）、下轴 `in/16根/27px`（EXACT） | 4.14 → **3.70** | D1 |
+
+注意 M4 是 4 面板图：`solve_ticks` 传 `--profile` 时只量第一块面板，
+再按各面板自己的 `axis{N}.json` 刻度块位置套用同一套几何——所以左轴条数
+是 14 还是 15（参考 15）会差 1 根，判 PASS 而不是 EXACT。
+
+顺带修掉一个搬家就会踩的坑：`profile.json` 里的 `source` 是绝对路径，
+案例目录一移动就失效，`certify` 会找不到参考图、静默降成 D2。
+现在 `certify` 会退回到"产物同目录的 REF*.png"，并在终端写明"profile.source 失效"。

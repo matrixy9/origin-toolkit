@@ -80,6 +80,28 @@ def measure_axis(dark: np.ndarray, frame: dict, axis: str) -> dict:
     """
     h, w = dark.shape
 
+    def snap(fixed, lo, hi, vertical):
+        """把轴框位置吸附到**真正最暗的那一列/行**上。
+
+        为什么需要：`profile.json` 的面板矩形是 `inspect_ref` 量的，与像素级
+        真实帧线可能差 1–3 px。差 2 px 时"从 frame+3 起取带"仍落在轴体上，
+        于是整条轴被当成一根贯穿全高的假刻度（实测：传 --profile 直接返回 0 根）。
+        """
+        best, best_frac = fixed, -1.0
+        for delta in range(-4, 9):
+            pos = fixed + delta
+            if vertical:
+                if not (0 <= pos < w):
+                    continue
+                frac = dark[lo:hi, pos].mean()
+            else:
+                if not (0 <= pos < h):
+                    continue
+                frac = dark[pos, lo:hi].mean()
+            if frac > best_frac:
+                best, best_frac = pos, frac
+        return best
+
     def spine_w(major_from, major_to, fixed, vertical):
         """轴体本身有多宽。
 
@@ -104,8 +126,8 @@ def measure_axis(dark: np.ndarray, frame: dict, axis: str) -> dict:
         return max(1, n)
 
     if axis == "y":
-        x0 = frame["left"]
         lo, hi = frame["top"] + 2, frame["bottom"] - 2
+        x0 = snap(frame["left"], lo, hi, True)
         sw = spine_w(lo, hi, x0, True)
         spine = sw
         in_band = dark[lo:hi, x0 + sw + 1: x0 + sw + 1 + MAX_TICK]
@@ -114,8 +136,8 @@ def measure_axis(dark: np.ndarray, frame: dict, axis: str) -> dict:
         groups_out = _runs(out_band.any(axis=1))
         off = lo
     else:
-        y0 = frame["bottom"]
         lo, hi = frame["left"] + 2, frame["right"] - 2
+        y0 = snap(frame["bottom"], lo, hi, False)
         sw = spine_w(lo, hi, y0, False)
         # **底轴的方向是反的**：朝内 = 向上（帧线之上），朝外 = 向下。
         # 第一版把这里和左轴写成同一套，x 轴的内外正好读反（自检才发现）。

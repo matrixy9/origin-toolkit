@@ -174,7 +174,22 @@ def certify(prof_path, png_path, out_dir=None):
     with open(prof_path, encoding="utf-8") as f:
         prof = json.load(f)
     ref = prof["measured"].get("source", "")
-    ref = ref if os.path.isfile(ref) else None
+    if not (ref and os.path.isfile(ref)):
+        # profile.json 里的 source 是**绝对路径**，案例目录一搬家就失效。
+        # 这时退回到"产物同目录下的 REF*.png / ref*.png"——这是本项目的约定命名，
+        # 先按约定找，找不到才认命（不给 MAD，等级自然降到 D2）。
+        cand = []
+        for d in (os.path.dirname(os.path.abspath(png_path)), os.getcwd()):
+            if not os.path.isdir(d):
+                continue
+            for f in sorted(os.listdir(d)):
+                low = f.lower()
+                if low.endswith(".png") and (low.startswith("ref") or "ref_" in low):
+                    cand.append(os.path.join(d, f))
+        ref = cand[0] if cand else None
+        if ref:
+            print("  参考图：profile.source 失效，改用同目录 %s" % os.path.basename(ref))
+    ref = ref if (ref and os.path.isfile(ref)) else None
 
     res = Q.compare(prof, png_path, ref)
     prov, prov_reason = detect_provenance(png_path, out_dir)

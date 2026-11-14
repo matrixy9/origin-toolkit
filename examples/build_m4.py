@@ -259,6 +259,13 @@ def main():
                          yt["length_px"], yt["direction"],
                          width_px=yt.get("spine_px", 5), env=env,
                          prefix="tkY%d" % i, start_offset_px=yt.get("spine_px", 0))
+            xt = TICKS["x"]
+            if xt["count"]:
+                posx = [round((b["left"] + b["right"]) / 2.0, 1) for b in a["x"]["blocks"]]
+                P.draw_ticks(op, ovl, ax, (W_PX, H_PX), "x", (pn["bottom"], 0), posx,
+                             xt["length_px"], xt["direction"],
+                             width_px=xt.get("spine_px", 5), env=env,
+                             prefix="tkX%d" % i, start_offset_px=xt.get("spine_px", 0))
         op.lt_exec("win -a %s; layer -s %d;" % (gp.name, idx6))
 
     # 逐面板画刻度数字（位置来自该面板自己的 axis{N}.json blocks）

@@ -126,10 +126,11 @@ origin-toolkit/
 
 ## 已知问题（透明列出）
 
-- **刻度线**：已经能控制（`solve_ticks.py` 量 → `suppress_axis_ticks` 关原生 → `draw_ticks` 自绘），
-  `qa_compare` 也加了"刻度线"一项。但 `cases/figStat`、`cases/figM4` 的 scorecard 是在加这一项**之前**评的
-  （当时判 D1）；按新判据，那两张**未修刻度**的产物是 D2。重跑构建（`ticks.json` + 自绘）后回到 D1。
-  figStat 的 A/B 实测：修前 `out/6根/21px` → 修后 `in/5根/37px`，MAD 2.16 → 2.09。
+- **刻度线**：已能控制（`solve_ticks.py` 量 → `suppress_axis_ticks` 关原生 → `draw_ticks` 自绘），
+  `qa_compare` 也加了"刻度线"一项。2026-11-14 已重跑 `figStat` / `figM4` 两张图：
+  - figStat：刻度 `out/6根/21px` → `in/5根/37px`（EXACT），MAD 2.16 → **2.09**
+  - figM4：刻度 `out/6根/21px` → 左轴 `in/14根/28px`（PASS）、下轴 `in/16根/27px`（EXACT），MAD 4.14 → **3.70**
+  - 未修刻度的旧产物按新判据是 D2；这也是"验收口径缺项 = 假绿"的实例
 - 散点形状、虚线相位、右 Y 轴：代码支持但**无案例验证**，属"未测量"
 - 动画工作流的原始实现在 Origin 2024 上验证，细节差异见 `references/origin-truths.md` 的 A/B 两列
 - `frame_render.py` 的逐帧回读校验只覆盖曲线截断，标记点/引线未逐项校验
