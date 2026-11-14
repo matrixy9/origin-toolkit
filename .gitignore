@@ -17,6 +17,7 @@ __pycache__/
 venv/
 
 # ---- 自检中间产物 ----
+scripts/_c*.png        # calibrate.py 的标定截图（可重跑生成）
 scripts/_st*.png
 *.tmp.png
 
