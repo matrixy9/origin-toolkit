@@ -105,6 +105,10 @@ python scripts/frame_render.py --config cfg.json           # 全量
 
 **帧里不要带任何文字。** 时间、数值、表格全部留到第 4 步——否则每换一次版式就要重渲一遍。
 
+> **图形硬规范同样适用**（`references/figure-spec.md`）：刻度与轴框来自那个
+> `.opju` 本身（先按复用规范把图画对再做动画，否则每一帧都带着同样的错）；
+> 表格与叠加文字一律 Times New Roman（`frame_compose.py` 默认 `times.ttf`）。
+
 ## Step 4 · 合成（不需要 Origin）
 
 ```bash

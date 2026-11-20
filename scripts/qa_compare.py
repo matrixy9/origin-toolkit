@@ -569,6 +569,18 @@ def compare(prof, out_png, ref_png=None, out_dir=None):
                     "%s/%d根/%dpx" % (r_["direction"], r_["count"], r_["length_px"]),
                     "%s/%d根/%dpx" % (o_["direction"], o_["count"], o_["length_px"]),
                     lvl, "" if same_dir else "方向不一致：Origin 默认朝外，必须自绘（draw_ticks）")
+
+            # 轴框四边：期刊图有的是四边框，有的只要左下 L 形，必须和参考一致
+            re_ = rt.get("frame_edges") or {}
+            oe = ot.get("frame_edges") or {}
+            if re_ and oe:
+                diff = [k for k in ("top", "bottom", "left", "right") if re_[k] != oe[k]]
+                add("轴框四边",
+                    "".join("1" if re_[k] else "0" for k in ("top", "bottom", "left", "right")),
+                    "".join("1" if oe[k] else "0" for k in ("top", "bottom", "left", "right")),
+                    "EXACT" if not diff else "DIFF",
+                    "" if not diff else "缺边/多边：%s（Origin 画出来的轴框无法删除，"
+                                        "参考若是 L 形轴只能靠扩图层绕开）" % ", ".join(diff))
         except Exception as e:
             add("刻度线", "—", "—", "NEAR", "刻度检测失败：%r" % e)
 

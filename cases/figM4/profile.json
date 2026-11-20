@@ -2515,6 +2515,17 @@
    "w": 10.0,
    "h": 7.5
   },
-  "unverified": "右轴标题 “Strain [-]” 的竖排落位未逐字核对（qa_compare 报该处 2 个块未匹配）；4 个面板的 y 轴标题字号按 10.0pt 反解（含括号的字串不能用高度反解，见附录 F6）"
+  "unverified": "右轴标题 “Strain [-]” 的竖排落位未逐字核对（qa_compare 报该处 2 个块未匹配）；4 个面板的 y 轴标题字号按 10.0pt 反解（含括号的字串不能用高度反解，见附录 F6）",
+  "tick_direction": "in",
+  "frame_edges": {
+   "top": true,
+   "bottom": true,
+   "left": true,
+   "right": true
+  },
+  "font": {
+   "family": "Times New Roman",
+   "note": "数字与英文一律 Times；由 env.json 的 font.id 落到 Origin"
+  }
  }
 }

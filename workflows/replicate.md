@@ -97,6 +97,18 @@ python solve_font_size.py --text "(a)"  --ink-w 117 --ink-h 94 --bold
 40% 以上，反解出完全错误的字号（P6 实测：w=228 而非 144，解出 19.5 而非 16）。
 不确定时先跑 `solve_font_size.py --selftest` 确认工具本身是准的。
 
+### 图形硬规范（每次开工先对一遍）
+
+`references/figure-spec.md` 里那三条是**验收项**，不是建议：
+
+1. **刻度朝内** —— `solve_ticks.py` 量出方向，`draw_ticks` 自绘（见下一节）
+2. **加框（四边框）** —— Origin 默认就是四边框，但必须量：`ticks.json` 的
+   `frame_edges` 四边都为 true 才算对；缺边用 `ensure_frame_edges()` 补，
+   多的边删不掉（参考图是 L 形轴时，先跟用户说清楚做不到）
+3. **Times New Roman** —— 数字和英文一律；`dtext` 内部会 `ensure_font()` 校验
+   `font("Times New Roman") == env.font_id`，不一致直接停（静默回落成 Arial
+   时图上只是"看着不太一样"，靠 MAD 抓不住）
+
 ### 刻度线：必须先关原生、再自绘（最容易被忽略的一步）
 
 ```bash

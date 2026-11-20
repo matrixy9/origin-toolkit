@@ -1130,6 +1130,17 @@
    "w": 9.0,
    "h": 6.0
   },
-  "unverified": "柱宽 0.56 与帽宽 0.34 由参考图量测反推，未做二阶验证；柱色取自 palette 首位 (94,78,86)"
+  "unverified": "柱宽 0.56 与帽宽 0.34 由参考图量测反推，未做二阶验证；柱色取自 palette 首位 (94,78,86)",
+  "tick_direction": "in",
+  "frame_edges": {
+   "top": true,
+   "bottom": true,
+   "left": true,
+   "right": true
+  },
+  "font": {
+   "family": "Times New Roman",
+   "note": "数字与英文一律 Times；由 env.json 的 font.id 落到 Origin"
+  }
  }
 }

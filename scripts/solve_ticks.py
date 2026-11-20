@@ -183,6 +183,28 @@ def measure_axis(dark: np.ndarray, frame: dict, axis: str) -> dict:
             "positions_px": [round(t["pos"] + off, 1) for t in used]}
 
 
+def frame_edges(dark: np.ndarray, frame: dict) -> dict:
+    """四条边到底有没有线。
+
+    **为什么必须量**：Origin 默认画的是四边框，但很多期刊图只要左下 L 形。
+    反过来，如果哪天默认变了（或有人关了框），我们的"看起来对"就会静默错。
+    所以把四边当成可量测的属性，而不是假设。
+    """
+    h, w = dark.shape
+    out = {}
+    for side, pos, horiz in (("top", frame["top"], True),
+                             ("bottom", frame["bottom"], True),
+                             ("left", frame["left"], False),
+                             ("right", frame["right"], False)):
+        if horiz:
+            row = dark[pos, frame["left"]:frame["right"] + 1]
+            out[side] = bool(len(row) and row.mean() > 0.8)
+        else:
+            col = dark[frame["top"]:frame["bottom"] + 1, pos]
+            out[side] = bool(len(col) and col.mean() > 0.8)
+    return out
+
+
 def solve(png: str, profile: str = "") -> dict:
     dark = _dark(png)
     frame = find_frame(dark)
@@ -194,6 +216,7 @@ def solve(png: str, profile: str = "") -> dict:
             frame = {"left": int(p["left"]), "top": int(p["top"]),
                      "right": int(p["right"]), "bottom": int(p["bottom"])}
     return {"image": os.path.basename(png), "shape": list(dark.shape), "frame": frame,
+            "frame_edges": frame_edges(dark, frame),
             "y": measure_axis(dark, frame, "y"),
             "x": measure_axis(dark, frame, "x")}
 
@@ -245,6 +268,11 @@ def main(argv=None) -> int:
               % (ax.upper(), {"in": "朝内", "out": "朝外", "both": "两侧", "none": "无"}[m["direction"]],
                  m["count"], m["length_px"], m["length_spread"],
                  m["inward"], m["outward"]))
+    e = r["frame_edges"]
+    print("边框：%s（上%s 下%s 左%s 右%s）"
+          % ("四边" if all(e.values()) else "缺边",
+             "有" if e["top"] else "无", "有" if e["bottom"] else "无",
+             "有" if e["left"] else "无", "有" if e["right"] else "无"))
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             json.dump(r, f, ensure_ascii=False, indent=1)

@@ -321,6 +321,63 @@ def suppress_axis_ticks(op, axes: str = "xy") -> dict:
     return seen
 
 
+_FONT_OK = [None]
+
+
+def ensure_font(op, env) -> str:
+    """确认本次会话里"Times New Roman"真的解析成 env.json 记的那个 font id。
+
+    为什么要查：`lab.set_int("font", 473)` 在 id 失效时**不报错**，Origin 会
+    静默回落到默认字体（通常是 Arial）。图上只是"字看起来不太一样"，
+    MAD 也就差一点点，很容易一路通过验收。
+
+    判定：`font("<family>")` 读回必须等于 env 里的 id。
+    返回 family 名字，失败直接 SystemExit（宁可停，也不要出一张字体错的图）。
+    """
+    if _FONT_OK[0] is not None:
+        return _FONT_OK[0]
+    fam = (env.d.get("font") or {}).get("family") or "Times New Roman"
+    got = op.lt_float('font("%s")' % fam)
+    if got is None or got != env.font_id or got in (0.0, -1.0):
+        raise SystemExit(
+            "字体校验失败：env.json 记录 %r = id %s，但本机 Origin 解析成 %r。\n"
+            "后果：所有文字会静默回落成默认字体（图上只是'看着不太一样'）。\n"
+            "解决：重跑 calibrate.py 重新标定字体 id。"
+            % (fam, env.font_id, got))
+    _FONT_OK[0] = fam
+    return fam
+
+
+def ensure_frame_edges(op, layer, ax, page_px, frame_px, edges: dict,
+                       width_px: float = 8.0, env=None, color=(0, 0, 0),
+                       prefix: str = "fr"):
+    """按量测结果补齐缺失的轴框边（Origin 只画它自己那套，缺哪边补哪边）。
+
+    `frame_px` = (left, top, right, bottom) 页面像素。
+    **只能补，不能删**：Origin 画出来的轴线关不掉（`showaxes=0` 无效，
+    见 known-limits 3.2），所以参考图是左下 L 形轴时无法靠本函数还原。
+    """
+    left, top, right, bottom = frame_px
+    w_pt = float(width_px) / ((env.dpi / 72.0) if env is not None else 8.3333)
+    made = []
+
+    def line(name, x1, y1, x2, y2):
+        p1 = _page_px_to_ovl(ax, page_px, x1, y1)
+        p2 = _page_px_to_ovl(ax, page_px, x2, y2)
+        made.append(dline(op, layer, name, p1[0], p1[1], p2[0], p2[1],
+                          color=color, width_pt=w_pt))
+
+    if edges.get("top"):
+        line(prefix + "_top", left, top, right, top)
+    if edges.get("right"):
+        line(prefix + "_right", right, top, right, bottom)
+    if edges.get("bottom"):
+        line(prefix + "_bottom", left, bottom, right, bottom)
+    if edges.get("left"):
+        line(prefix + "_left", left, top, left, bottom)
+    return made
+
+
 def _page_px_to_ovl(ax, page_px, px: float, py: float):
     """页面像素 → 覆盖层图层的坐标（覆盖层被扩到页面外，直接拿 % 会偏）。"""
     pct_x = px / float(page_px[0]) * 100.0
@@ -448,6 +505,7 @@ def dtext(op, layer, ax, name, text, target_ink_px, fs_pt, env,
     """
     if rotate not in (0, 90, 270):
         raise ValueError("只支持 0/90/270（Origin 的 rotate 用整数度）")
+    ensure_font(op, env)          # 字体不对就停，不要出一张"看起来差不多"的图
     body = K.rich_text(text, [bold] * len(text.split("\n"))) if bold else text
     made = []
     if outline_px > 0:

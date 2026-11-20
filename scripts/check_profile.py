@@ -160,6 +160,23 @@ def check(prof):
                  "%.1f pt 在 measured 的行高档位里找不到任何对应；"
                  "若该文字是用 PIL 合成（非 Origin 对象），这是预期的" % pt)
 
+    # ---- 图形硬规范（见 references/figure-spec.md）----------------------
+    # 这三项以前"存在于代码里但没进规范"，后果是刻度画反了六个月没人发现
+    # （刻度像素太少，MAD 只差 2，验收里又没有这一项）。
+    # 现在要求显式声明；没声明只是 WARN（兼容老案例），但必须被看见。
+    if "tick_direction" not in a:
+        warn("assumed.tick_direction",
+             "未声明刻度方向。规范：默认朝内；实际值应由 solve_ticks.py 量测后写进 ticks.json"
+             "（in/out/both/none），不要依赖 Origin 默认（默认朝外）")
+    if "frame_edges" not in a:
+        warn("assumed.frame_edges",
+             "未声明轴框四边。规范：默认四边框（top/bottom/left/right 全 true）；"
+             "参考图若是左下 L 形，必须在这里写明 false，否则复刻会多出两条边")
+    if not (a.get("font") or {}).get("family"):
+        warn("assumed.font.family",
+             "未声明正文字体。规范：数字与英文一律 Times New Roman（env.json 的 font.family 为准）；"
+             "中文按投稿要求（宋体/黑体），但必须在 profile 里写明")
+
     # 物理尺寸
     if c.get("assumed_physical") and a.get("physical_size_in") is None:
         warn("assumed.physical_size_in",

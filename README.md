@@ -42,6 +42,7 @@ python okit.py demo            # 造图 → 探结构 → 渲帧 → 合成 → 
 | 逐帧动画 | 曲线生长、标记点沿曲线移动、峰值引线延时、文字延时、双路拼接、顶部数据表 | `references/animation-worked-example.md` |
 | 动画产物验收 | 帧数/尺寸/时长/定格/series 一致性自动判 A0–A2 | `scripts/anim_grade.py` |
 | 环境通用性 | 换机器/换 Origin 版本时用**探针**测行为，不靠版本号猜 | `scripts/probe_truths.py`（14 条，约 10 秒） |
+| 图形硬规范 | 刻度朝内、四边框、数字与英文 Times New Roman —— 三项独立验收，违反即 D2 | `references/figure-spec.md` |
 
 ### 做不到 / 不承诺
 

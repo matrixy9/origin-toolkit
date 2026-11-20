@@ -195,3 +195,17 @@ python inspect_ref.py REF.png --width-in 13.238 --out profile.measured.json
 # 3. 校验（可选，P4 提供）
 python check_profile.py profile.json
 ```
+
+## assumed 里的三条图形硬规范字段（必填）
+
+对应 `references/figure-spec.md`。以前这三项没进 schema，结果"没声明就默默走默认"，
+刻度画反了六个月才被发现。
+
+| 字段 | 类型 | 取值 | 来源 |
+|---|---|---|---|
+| `tick_direction` | str | `in` / `out` / `both` / `none` | `solve_ticks.py` 量测 `ticks.json` 的 `y.direction` |
+| `frame_edges` | dict | `{"top":bool,"bottom":bool,"left":bool,"right":bool}` | `solve_ticks.py` 的 `frame_edges` |
+| `font.family` | str | 默认 `Times New Roman`（中文另注 宋体/黑体） | `env.json` 的 `font.family` |
+
+`check_profile.py` 缺这三项会给 WARN（不是 ERROR，兼容老案例），
+但**新案例必须写**；`qa_compare` 会把它们和产物的量测值逐项对，对不上判 DIFF。
